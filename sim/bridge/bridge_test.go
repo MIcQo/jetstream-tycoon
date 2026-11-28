@@ -25,7 +25,7 @@ func decode[T any](t *testing.T, s string) T {
 func TestNewGameAndAdvance(t *testing.T) {
 	var s bridge.Session
 	v := decode[bridge.View](t, must(t)(s.NewGame(`{"seed":42,"airlineName":"Test Air","homeCountry":"GB","difficulty":"normal"}`)))
-	if v.Tick != 0 || v.Day != 0 || v.Speed != 1 || v.CashCents <= 0 || v.AirlineName != "Test Air" || v.HomeCountry != "GB" || !strings.HasPrefix(v.ContentVersion, "c") {
+	if v.Tick != 0 || v.Day != 0 || v.Speed != 1 || v.CashCents <= 0 || v.AirlineName != "Test Air" || v.HomeCountry != "GB" || !strings.HasPrefix(v.ContentVersion, "c") || v.SchemaVersion != state.SchemaVersion {
 		t.Fatalf("initial view = %+v", v)
 	}
 

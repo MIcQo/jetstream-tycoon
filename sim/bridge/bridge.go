@@ -29,6 +29,7 @@ type View struct {
 	AirlineName    string `json:"airlineName"`
 	HomeCountry    string `json:"homeCountry"`
 	ContentVersion string `json:"contentVersion"`
+	SchemaVersion  int    `json:"schemaVersion"` // save schema of the running game (state.SchemaVersion)
 }
 
 // AdvanceResult is the response of Advance.
@@ -199,7 +200,7 @@ func (s *Session) view() View {
 	p := st.Player()
 	return View{
 		Tick: st.Tick, Day: st.Day(), Speed: st.Speed, CashCents: p.CashCents,
-		AirlineName: p.Name, HomeCountry: p.Home, ContentVersion: s.contentVersion,
+		AirlineName: p.Name, HomeCountry: p.Home, ContentVersion: s.contentVersion, SchemaVersion: st.Version,
 	}
 }
 

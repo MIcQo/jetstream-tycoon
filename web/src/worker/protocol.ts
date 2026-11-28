@@ -13,6 +13,8 @@ export interface SimView {
   homeCountry?: string;
   /** Version of the content compiled into sim.wasm (e.g. "c79fa5ed651d9"). */
   contentVersion?: string;
+  /** Save schema of the running game (state.SchemaVersion). */
+  schemaVersion?: number;
 }
 
 export interface SimNotification {
@@ -53,10 +55,18 @@ export type ToWorker =
   | ({ kind: "start" } & NewGameParams)
   | { kind: "setSpeed"; speed: Speed }
   /** The UI saw a sequence gap and needs a fresh full snapshot. */
-  | { kind: "resync" };
+  | { kind: "resync" }
+  /** Replace the running game with a save from the SaveStore. */
+  | { kind: "load"; data: Uint8Array }
+  /** Save now (the app is going to the background). */
+  | { kind: "save" };
 
 export type FromWorker =
   | { kind: "init"; seq: number; view: SimView; buf: Uint8Array }
   | { kind: "update"; seq: number; view: SimView; notifications: SimNotification[]; buf: Uint8Array }
   | { kind: "error"; errorKey: string; report?: SimErrorReport }
+  /** Save bytes (gzip MessagePack) for the SaveStore, with the view they were taken at. */
+  | { kind: "save"; view: SimView; buf: Uint8Array }
+  /** A `load` failed; the previous game, if any, keeps running. */
+  | { kind: "loadFailed"; message: string }
   | { kind: "simReports"; reports: SimReport[] };

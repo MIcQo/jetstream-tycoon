@@ -389,6 +389,10 @@ Restructuring: all debt becomes one loan (10 years, high rate); the lowest-value
 - Snapshot = **gzip(MessagePack state)** behind a `JTSV` header (ADR-0009, ADR-0024; zstd was dropped for WASM size). A JSON export exists for debugging and bug reports.
   - Each snapshot also has metadata `{saveId, revision, tick, schemaVersion, contentVersion, deviceId, updatedAt, summary{cash, netWorth, day}}`.
 - Autosave: every game day, on pause, and when the app goes to the background. Keep the last 3 rolling copies (corruption safety).
+  - The Worker encodes (`sim.save()`) and posts `{kind: "save", view, buf}`; the UI thread writes it, since the Capacitor Filesystem plugin is only reachable there. Day and pause saves run in a later macrotask, after the update is posted; a background save runs at once. A save is skipped if the tick hasn't changed since the last one.
+  - Both platforms share one rolling store (`web/src/platform/saves/rolling.ts`) over a flat key → bytes backend: IndexedDB on the web (in memory if it is unavailable), files under `Data/saves/` on iOS/Android. A revision is written data first, then metadata, so a half-written revision is never listed.
+  - On start-up the newest save is continued. If its newest copy fails to load (`loadFailed`), the next older copy is tried. If every copy fails, a new game starts and the old copies are kept. The next revision is numbered above every kept one, so a corrupt copy is never overwritten in place.
+  - `deviceId` is a UUIDv7 created on first use and kept in the same store; `saveId` is a UUIDv7 per new game. `summary.netWorth` joins the metadata with the finance systems (M3).
 - Old saves are upgraded on load by versioned Go migrator funcs inside the simulation.
 
 ## 10. Accounts and auth (server)

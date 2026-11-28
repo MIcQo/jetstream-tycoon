@@ -3,7 +3,8 @@ import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 
 import { formatMoney, type Locale } from "../i18n/locale";
 import type { ErrorReporter } from "../platform/sentry";
-import type { Lifecycle } from "../platform/types";
+import type { Lifecycle, SaveStore } from "../platform/types";
+import { SaveSession } from "../saves/session";
 import type { FromWorker, SimView, Speed, ToWorker } from "../worker/protocol";
 import { applyWorld, type World } from "../world";
 
@@ -14,9 +15,13 @@ export interface AppProps {
   locale: Locale;
   lifecycle: Lifecycle;
   reporter: ErrorReporter;
+  saves: SaveStore;
 }
 
-export function App({ t, locale, lifecycle, reporter }: AppProps) {
+// Until the new-game screen exists (M2.7), a new game uses default choices.
+const DEFAULT_GAME = { seed: 42, airlineName: "Jetstream Air", homeCountry: "GB", difficulty: "normal" } as const;
+
+export function App({ t, locale, lifecycle, reporter, saves }: AppProps) {
   const [view, setView] = useState<SimView | undefined>();
   // Entity state for the panels and map (M3+), kept in step with the Worker.
   const world = useRef<World | undefined>(undefined);
@@ -27,9 +32,34 @@ export function App({ t, locale, lifecycle, reporter }: AppProps) {
   );
 
   useEffect(() => {
+    const session = new SaveSession(saves);
+    const post = (msg: ToWorker, transfer: Transferable[] = []) => worker.postMessage(msg, transfer);
+    const startNew = () => {
+      session.startNew();
+      post({ kind: "start", ...DEFAULT_GAME });
+    };
+    const loadOrStart = (data: Uint8Array | undefined, tried: boolean) => {
+      if (data !== undefined) {
+        post({ kind: "load", data }, [data.buffer]);
+        return;
+      }
+      if (tried) {
+        setErrorKey("errors.save.unreadable");
+      }
+      startNew();
+    };
+    const fail = (err: unknown) => {
+      reporter.simError({ message: `save store: ${String(err)}`, seed: undefined, tick: undefined, recentCommands: [] });
+      startNew();
+    };
+
     worker.onmessage = (e: MessageEvent<FromWorker>) => {
       const msg = e.data;
-      if (msg.kind === "error") {
+      if (msg.kind === "save") {
+        session.persist(msg.view, msg.buf).catch(() => setErrorKey("errors.save.write_failed"));
+      } else if (msg.kind === "loadFailed") {
+        session.nextLoad().then((d) => loadOrStart(d, true), fail);
+      } else if (msg.kind === "error") {
         setErrorKey(msg.errorKey);
         if (msg.report) {
           reporter.simError(msg.report);
@@ -37,34 +67,33 @@ export function App({ t, locale, lifecycle, reporter }: AppProps) {
       } else if (msg.kind === "simReports") {
         reporter.simReports(msg.reports);
       } else {
+        if (msg.kind === "init" && session.isLoading) {
+          session.loaded();
+        }
         const res = applyWorld(world.current, msg);
         if (res.ok) {
           world.current = res.world;
         } else if (world.current !== undefined) {
           // Ask once; updates are ignored until the fresh init arrives.
           world.current = undefined;
-          worker.postMessage({ kind: "resync" } satisfies ToWorker);
+          post({ kind: "resync" });
         }
         setView(msg.view);
       }
     };
-    // Until the new-game screen exists (M2.7), start with default choices.
-    worker.postMessage({
-      kind: "start",
-      seed: 42,
-      airlineName: "Jetstream Air",
-      homeCountry: "GB",
-      difficulty: "normal",
-    } satisfies ToWorker);
-    // The game pauses when the app goes to the background; there is no idle progress.
-    const offBackground = lifecycle.onBackground(() =>
-      worker.postMessage({ kind: "setSpeed", speed: 0 } satisfies ToWorker),
-    );
+    // Continue the newest save (falling back to older copies), or start a new game.
+    session.firstLoad().then((d) => loadOrStart(d, false), fail);
+    // The game pauses when the app goes to the background (there is no idle
+    // progress) and saves at once: the OS may suspend the app soon after.
+    const offBackground = lifecycle.onBackground(() => {
+      post({ kind: "setSpeed", speed: 0 });
+      post({ kind: "save" });
+    });
     return () => {
       offBackground();
       worker.terminate();
     };
-  }, [worker, lifecycle, reporter]);
+  }, [worker, lifecycle, reporter, saves]);
 
   const send = (msg: ToWorker) => worker.postMessage(msg);
 
