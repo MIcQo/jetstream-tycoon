@@ -133,6 +133,7 @@ func (x AssignPlane) Apply(c *Ctx) {
 	r.PlaneIDs = append(r.PlaneIDs, p.ID)
 	slices.Sort(r.PlaneIDs)
 	p.RouteID = r.ID
+	markStale(r)
 }
 
 // UnassignPlane takes an idle plane off its route.
@@ -162,9 +163,14 @@ func (x UnassignPlane) Apply(c *Ctx) { detach(c.State, c.State.Planes[x.Plane]) 
 func detach(s *state.State, p *state.Plane) {
 	if r, ok := s.Routes[p.RouteID]; ok {
 		r.PlaneIDs = slices.DeleteFunc(r.PlaneIDs, func(id state.ID) bool { return id == p.ID })
+		markStale(r)
 	}
 	p.RouteID = ""
 }
+
+// markStale makes the Demand system recompute the route's pools for the rest
+// of the day, because its seats changed.
+func markStale(r *state.Route) { r.Today.Day = 0 }
 
 // CanFly checks that a plane model can serve a route: the distance is within its
 // range, and at both ends the airport level is at least the model's minimum, the

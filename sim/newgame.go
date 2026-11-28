@@ -82,7 +82,7 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 	planeID := s.NewID("pl")
 	s.Planes[planeID] = &state.Plane{
 		ID: planeID, AirlineID: player.ID, ModelID: model.ID, Level: 1,
-		Condition: 1, DepFactor: 1, SeatsEco: model.SeatUnits, State: state.PlaneIdle,
+		Condition: 1, DepFactor: 1, SeatsEco: model.SeatUnits, State: state.PlaneIdle, At: hub,
 	}
 	s.Fuel = state.Fuel{MeanCents: b.Fuel.MeanCentsPerUnit, Factor: 1, History: []float64{1}}
 	return engine.New(s, data, Systems()...), nil

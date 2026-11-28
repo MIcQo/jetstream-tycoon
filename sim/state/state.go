@@ -78,6 +78,16 @@ type Airline struct {
 	// Today is today's money flow by ledger category (Cat*), in cents: income
 	// positive, costs negative. The Economy system closes it into the daily history.
 	Today map[string]int64 `json:"today,omitempty"`
+	// Ops counts today's departures by outcome, for reputation drift.
+	Ops Ops `json:"ops"`
+}
+
+// Ops counts an airline's departures in a day.
+type Ops struct {
+	Flights   int `json:"flights"`
+	OnTime    int `json:"onTime"`
+	Delayed   int `json:"delayed"`
+	Cancelled int `json:"cancelled"`
 }
 
 // Airline statuses (TECH_DESIGN §8).
@@ -95,6 +105,10 @@ const (
 	CatAirports  = "airports"  // airport activation, upgrades and upkeep
 	CatLeases    = "leases"    // landing-rights upfront fees and yearly leases
 	CatPlanes    = "planes"    // plane purchases, sales and upkeep
+	CatTickets   = "tickets"   // ticket revenue
+	CatFuel      = "fuel"      // fuel for flights
+	CatFees      = "fees"      // airport fees paid
+	CatFeeShare  = "feeShare"  // the owner's share of other airlines' fees
 )
 
 // TicksPerYear is the length of a lease year (365 game days).
@@ -128,6 +142,9 @@ type Airport struct {
 	// InvestedCents is what owners have spent on upgrades here; half of it counts
 	// toward the owner's net worth.
 	InvestedCents int64 `json:"investedCents,omitempty"`
+	// OwnerDepartedTick is the last tick the country owner had a departure here
+	// (0 = never); the owner's fee share needs one in the last activeServiceDays.
+	OwnerDepartedTick int64 `json:"ownerDepartedTick,omitempty"`
 }
 
 // LandingRight lets a non-owner fly from an airport.
@@ -137,6 +154,8 @@ type LandingRight struct {
 	YearlyLeaseCents int64     `json:"yearlyLeaseCents"`
 	ExpiresTick      int64     `json:"expiresTick"`
 	DeparturesCap    int       `json:"departuresCap"`
+	UsedDay          int64     `json:"usedDay,omitempty"` // day of Used
+	Used             int       `json:"used,omitempty"`    // departures from here on UsedDay
 }
 
 // Plane states.
@@ -164,6 +183,7 @@ type Plane struct {
 	FlightFrom string    `json:"flightFrom,omitempty"`
 	FlightTo   string    `json:"flightTo,omitempty"`
 	DepartTick int64     `json:"departTick,omitempty"`
+	At         string    `json:"at,omitempty"` // IATA where the plane stands when not flying
 }
 
 // Route is a scheduled connection operated by one airline.
@@ -177,6 +197,22 @@ type Route struct {
 	PlaneIDs      []ID      `json:"planeIds"` // sorted
 	OpenedTick    int64     `json:"openedTick"`
 	Km            int       `json:"km"` // great-circle distance, set when the route opens
+	Today         RouteDay  `json:"today"`
+}
+
+// RouteDay is a route's passenger pools and counters for the current day
+// (TECH_DESIGN §7.4). "Out" is From → To, "Back" is To → From. The Demand system
+// resets it at the start of each day; departures draw from it.
+type RouteDay struct {
+	Day      int64 `json:"day"`     // game day + 1 these pools are for (0 = none yet)
+	PoolOut  int   `json:"poolOut"` // passengers still waiting today
+	PoolBack int   `json:"poolBack"`
+	DepsOut  int   `json:"depsOut"` // scheduled departures still to come today
+	DepsBack int   `json:"depsBack"`
+	Pax      int   `json:"pax"` // boarded today, both directions
+	Seats    int   `json:"seats"`
+	Flights  int   `json:"flights"`
+	Revenue  int64 `json:"revenueCents"`
 }
 
 // Market is the competition on one airport pair.

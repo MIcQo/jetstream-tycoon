@@ -1,6 +1,7 @@
 package econ_test
 
 import (
+	"math"
 	"testing"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
@@ -125,5 +126,55 @@ func TestRouteKmAndResale(t *testing.T) {
 		if got := econ.PlaneResale(m, &tc.p); got != tc.want {
 			t.Errorf("resale %+v = %d, want %d", tc.p, got, tc.want)
 		}
+	}
+}
+
+func TestFlightHelpers(t *testing.T) {
+	m := content.PlaneModel{SpeedKmh: 500, Reliability: 0.9, Levels: []content.PlaneLevel{
+		{Reliability: 0.01, Efficiency: 0.03}, {Reliability: 0.02, Efficiency: 0.04},
+	}}
+	for km, want := range map[int]int{0: 1, 400: 1, 500: 1, 501: 2, 1000: 2, 1001: 3} {
+		if got := econ.FlightTicks(m, km); got != want {
+			t.Errorf("%d km = %d ticks, want %d", km, got, want)
+		}
+	}
+	if econ.FlightTicks(content.PlaneModel{}, 100) != 1 {
+		t.Error("zero speed")
+	}
+	for level, want := range map[int][2]float64{1: {0.9, 0}, 2: {0.91, 0.03}, 3: {0.93, 0.07}, 9: {0.93, 0.07}} {
+		if r, e := econ.PlaneReliability(m, level), econ.PlaneEfficiency(m, level); math.Abs(r-want[0]) > 1e-12 || math.Abs(e-want[1]) > 1e-12 {
+			t.Errorf("level %d: %v %v", level, r, e)
+		}
+	}
+	if econ.Seats(&state.Plane{SeatsEco: 40, SeatsBiz: 5}) != 45 {
+		t.Error("seats")
+	}
+}
+
+func TestSchedule(t *testing.T) {
+	m := content.PlaneModel{SpeedKmh: 500}
+	r := &state.Route{From: "AAA", To: "BBB", Km: 900} // 2-tick legs + 1 turnaround = every 3 ticks
+	legs := econ.Schedule(&state.Plane{State: state.PlaneIdle}, r, m, 1, 24, 32)
+	want := []econ.Leg{{24, true}, {27, false}, {30, true}}
+	if len(legs) != len(want) {
+		t.Fatalf("legs = %v", legs)
+	}
+	for i := range want {
+		if legs[i] != want[i] {
+			t.Errorf("leg %d = %v, want %v", i, legs[i], want[i])
+		}
+	}
+	// In the air until tick 26, landing at AAA: first leg out at 26.
+	flying := &state.Plane{State: state.PlaneFlying, FlightTo: "AAA", BusyUntil: 26}
+	if l := econ.Schedule(flying, r, m, 1, 24, 32); l[0] != (econ.Leg{Tick: 26, Out: true}) || len(l) != 3 {
+		t.Errorf("flying plane: %v", l)
+	}
+	// Grounded until tick 30 (e.g. a cancelled slot), standing at BBB.
+	grounded := &state.Plane{State: state.PlaneIdle, At: "BBB", BusyUntil: 30}
+	if l := econ.Schedule(grounded, r, m, 1, 24, 32); len(l) != 1 || l[0] != (econ.Leg{Tick: 30, Out: false}) {
+		t.Errorf("grounded plane: %v", l)
+	}
+	if l := econ.Schedule(&state.Plane{BusyUntil: 40}, r, m, 1, 24, 32); len(l) != 0 {
+		t.Errorf("busy all day: %v", l)
 	}
 }

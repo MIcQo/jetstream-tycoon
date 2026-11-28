@@ -10,8 +10,11 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
-// System is one game mechanic. Systems run in registration order every tick, and
-// OnDay runs (after OnTick) on the first tick of each game day.
+// System is one game mechanic. Systems run in registration order every tick. On
+// the first tick of each game day, every system's OnDay runs first (in the same
+// order), then every OnTick: day-start work such as closing yesterday's ledger,
+// today's fuel price and today's passenger pools is done before the day's first
+// departures.
 type System interface {
 	Name() string
 	OnTick(c *TickCtx)
@@ -98,15 +101,20 @@ func (e *Engine) Advance(n int) Output {
 	for i := 0; i < n; i++ {
 		e.State.Tick++
 		dayStart := e.State.Tick%state.TicksPerDay == 0
-		for _, sys := range e.systems {
-			ctx := &TickCtx{State: e.State, Data: e.Data, system: sys.Name(), notifications: &out.Notifications}
-			sys.OnTick(ctx)
-			if dayStart {
-				sys.OnDay(ctx)
+		if dayStart {
+			for _, sys := range e.systems {
+				sys.OnDay(e.ctx(sys, &out))
 			}
+		}
+		for _, sys := range e.systems {
+			sys.OnTick(e.ctx(sys, &out))
 		}
 	}
 	return out
+}
+
+func (e *Engine) ctx(sys System, out *Output) *TickCtx {
+	return &TickCtx{State: e.State, Data: e.Data, system: sys.Name(), notifications: &out.Notifications}
 }
 
 func (e *Engine) applyQueued(out *Output) {

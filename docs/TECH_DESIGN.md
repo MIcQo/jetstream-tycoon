@@ -77,6 +77,7 @@ type System interface {
 // Registered in order: Season → Fuel → AI (emits commands for next tick) → Competition → Demand → Flights
 //   → Aging → Economy → Leases → Loans → Offers → Events → Missions → Tutorial → Milestones → Analytics
 ```
+On the first tick of a day, **every system's `OnDay` runs first** (in registration order), then every `OnTick`. Day-start work (closing yesterday's ledger, today's fuel price, today's passenger pools, lease renewals) is therefore done before the day's first departure, and a departure at a day's first tick is booked to that day (M3).
 
 ### Determinism rules (enforced in CI)
 1. **No Go map iteration in game logic.** Use sorted slices of IDs (`slices.Sorted(maps.Keys(m))`) or ordered containers. A lint rule (custom `go vet` analyzer) flags `range` over maps in `sim/`.
@@ -298,6 +299,15 @@ Demand is calculated per **day**, while flights depart per **tick**. The two are
 6. Load factor, revenue and `route_daily` analytics are summed per day from the actual boardings.
 
 Demand is calculated **only for routes that exist** (and connecting pairs through hubs), cached per day, and recalculated on demand for previews. It is never computed for all ~500k airport pairs.
+
+**Implementation (M3.6)**, with one fare class and no connections or background carriers yet (M5, M6):
+- The **Demand** system (`sim/systems/demand`) sets `Route.Today` at day start: market shares by attractiveness (stored in `Market.LastShares`), then per direction `pool = min(round(D/2 · share), seats offered)`. The seats and departures come from `econ.Schedule`, which simulates each plane's legs for the day as if every flight went to plan. A route without today's pools gets pools for the rest of the day, pro rata, on its next tick. That happens when it is opened mid-day, on the first day, or when a plane command marks it stale. A mid-day recompute keeps the day's counters.
+- The **Flights** system (`sim/systems/flights`) walks planes in ID order every tick. It lands those due (`At` = destination). An idle plane on a route departs from where it stands, or from the route's start if it stands elsewhere. A departure needs access at both ends, neither airport closed (`airportClosed`), the route not suspended (`routeSuspended`), and, for a lessee, a free slot in the day's departures cap (`LandingRight.Used`).
+- Each departure draws three numbers from its own stream (`rng.For(seed, "flights", tick, planeID)`): success, delay vs. cancel, and delay length (1–3 ticks). `pSuccess = reliability(model, level) · (1 − w + w·condition) · reliability mods`.
+  - It boards `min(seats, ceil(pool / departures left))`.
+  - A **cancellation** costs reputation −1. The plane stays on the ground for the slot. Half of the boarded passengers go back to the pool, and nothing is paid.
+  - Otherwise it books ticket revenue (×`revenue` mods, ×0.5 if delayed), fuel (`km · burn · (1 − efficiency) · fuel price · fuelPrice mods`) and the origin airport's fees. Fees are ×1.5 for a lessee; the owner gets 30% of a lessee's fees if the owner has departed from that airport itself within `activeServiceDays` (`Airport.OwnerDepartedTick`). It also applies condition wear, reputation −0.2 if delayed, and `Airline.Ops` / `Route.Today` counters.
+  - The plane is busy until `depart + leg + delay + turnaround`.
 
 ### 7.2 Content files added
 `seasons.yaml`, `holidays.yaml` (by game-calendar dates), `competitors.yaml` (background carriers: name parts per region, behaviour profiles), `ai_personalities.yaml`, `difficulty.yaml`, `airline_names.yaml`, `missions/*.yaml` (templates: goal expression, parameter pickers, deadline, reward, penalty), `tutorial.yaml` (steps: textKey, highlight UI ID, `completeWhen` expression), `ads.yaml` (rewarded reward definitions as Effects/Actions).

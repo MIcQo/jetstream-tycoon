@@ -39,7 +39,7 @@ func TestSystemsRunInOrderAndDaysFire(t *testing.T) {
 		t.Fatalf("first calls = %v, want %v", log[:2], want)
 	}
 	tail := log[len(log)-4:]
-	wantTail := []string{"a.tick@24", "a.day@24", "b.tick@24", "b.day@24"}
+	wantTail := []string{"a.day@24", "b.day@24", "a.tick@24", "b.tick@24"} // day hooks first, then ticks
 	if !reflect.DeepEqual(tail, wantTail) {
 		t.Fatalf("day-boundary calls = %v, want %v", tail, wantTail)
 	}

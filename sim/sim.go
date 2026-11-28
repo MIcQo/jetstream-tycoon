@@ -3,6 +3,8 @@ package sim
 
 import (
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/demand"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/flights"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/fuel"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/ledger"
@@ -15,6 +17,8 @@ func Systems() []engine.System {
 	return []engine.System{
 		modifiers.System{}, // first: prune expired modifiers
 		fuel.System{},      // daily fuel price, before anything that pays for fuel
+		demand.System{},    // day start: market shares and today's passenger pools
+		flights.System{},   // every tick: land, then depart with all accounting
 		ledger.System{},
 		leases.System{}, // after the day's income: renew or end landing rights
 	}
