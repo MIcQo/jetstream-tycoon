@@ -41,5 +41,10 @@
   "errors.cmd.not_country_owner": "You need to own the country first.",
   "errors.cmd.airport_active": "That airport is already open.",
   "errors.cmd.airport_inactive": "Open the airport first.",
-  "errors.cmd.max_airport_level": "That airport is already at the highest level."
+  "errors.cmd.max_airport_level": "That airport is already at the highest level.",
+  "errors.cmd.own_country": "You own this country: open the airport instead of leasing it.",
+  "errors.cmd.already_leased": "You already hold landing rights there.",
+  "errors.cmd.no_landing_rights": "You hold no landing rights there.",
+  "notifications.lease.renewed": "Landing rights at {airport} renewed for another year ({costCents}).",
+  "notifications.lease.expired": "Landing rights at {airport} expired: the yearly lease of {costCents} couldn't be paid."
 }

@@ -93,7 +93,11 @@ const (
 const (
 	CatCountries = "countries" // country purchases and upkeep
 	CatAirports  = "airports"  // airport activation, upgrades and upkeep
+	CatLeases    = "leases"    // landing-rights upfront fees and yearly leases
 )
+
+// TicksPerYear is the length of a lease year (365 game days).
+const TicksPerYear = 365 * TicksPerDay
 
 // Book changes the airline's cash by cents (negative for a cost) and records it
 // under a ledger category. Every change to an airline's cash goes through Book.

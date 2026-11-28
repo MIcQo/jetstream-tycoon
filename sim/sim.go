@@ -5,6 +5,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/effects"
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/fuel"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/ledger"
 )
 
@@ -15,5 +16,6 @@ func Systems() []engine.System {
 		effects.System{}, // first: prune expired modifiers
 		fuel.System{},    // daily fuel price, before anything that pays for fuel
 		ledger.System{},
+		leases.System{}, // after the day's income: renew or end landing rights
 	}
 }

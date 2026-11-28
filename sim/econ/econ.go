@@ -60,3 +60,34 @@ func AirportActive(s *state.State, iata string) bool {
 	a, ok := s.Airports[iata]
 	return ok && a.Active
 }
+
+// LandingRightsUpfront is the one-off price of landing rights at an airport:
+// countryPrice · share, where the share grows linearly with the airport level
+// from upfrontShareMin (level 1) to upfrontShareMax (top level) (TECH_DESIGN
+// §7.1). It is never below the level's activation cost, so cheap or empty
+// countries don't give free access.
+func LandingRightsUpfront(c *content.Content, country content.Country, level int) int64 {
+	b := c.Balance.Leases
+	top := MaxAirportLevel(c)
+	share := b.UpfrontShareMin
+	if top > 1 {
+		share += (b.UpfrontShareMax - b.UpfrontShareMin) * float64(level-1) / float64(top-1)
+	}
+	upfront := detmath.RoundCents(float64(CountryPrice(country, c.Balance.Countries)) * share)
+	return max(upfront, Level(c, level).ActivateCostCents)
+}
+
+// LandingRightsYearly is the yearly lease: yearlyLeaseShare · upfront.
+func LandingRightsYearly(c *content.Content, upfront int64) int64 {
+	return detmath.RoundCents(float64(upfront) * c.Balance.Leases.YearlyLeaseShare)
+}
+
+// HasAccess reports whether an airline may fly from an airport: it owns the
+// country and has opened the airport, or it holds unexpired landing rights there.
+func HasAccess(s *state.State, airline state.AirlineID, a content.Airport) bool {
+	if CountryOwner(s, a.ISO2) == airline {
+		return AirportActive(s, a.IATA)
+	}
+	lr, ok := s.LandingRights[state.LandingRightKey(airline, a.IATA)]
+	return ok && s.Tick < lr.ExpiresTick
+}
