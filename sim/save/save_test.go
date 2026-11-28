@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
@@ -187,7 +188,7 @@ func TestFixtureV1(t *testing.T) {
 // later version bumps the schema, this file must keep loading (through the new
 // migrator): keep it, and add a new fixture for the new schema.
 func TestFixtureCurrentSchema(t *testing.T) {
-	path := "testdata/schema2.save"
+	path := fmt.Sprintf("testdata/schema%d.save", state.SchemaVersion)
 	if *update {
 		data, err := save.Encode(played(t), "cfixture")
 		if err != nil {

@@ -616,6 +616,9 @@ The server is stateless, so it scales horizontally.
 
 ## 15. Testing
 - Simulation: formula unit tests, golden tests (seed + commands → state hash), and the balance bot over 5 game years.
+  - Golden scripts (`sim/script/scripts/*.json`) declare the new-game choices, the days to run and timed steps. A step queues a command or, with `saveReload`, saves and continues from the loaded save. They run natively and as WASM (`make determinism`).
+  - `save_reload` is the M2 exit check: a 30-day game at 4x with save round trips. A test also reruns every script with a save and reload at the start of each day and requires the same day hashes.
+  - Save compatibility: every schema version has a committed save in `sim/save/testdata/schemaN.save` that must still load, and every older version has a migrator. Bumping `SchemaVersion` without both fails CI.
 - Content validator in CI: IDs, references, chances sum to 1, expressions compile.
 - Server: integration tests against real Postgres/ClickHouse (testcontainers).
 - Mobile: Playwright on the web build; occasional device testing.
