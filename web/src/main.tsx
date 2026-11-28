@@ -15,5 +15,5 @@ const t = await initI18n(locale);
 document.documentElement.lang = locale;
 const root = document.getElementById("app");
 if (root) {
-  render(<App t={t} locale={locale} lifecycle={platform.lifecycle} reporter={reporter} />, root);
+  render(<App t={t} locale={locale} lifecycle={platform.lifecycle} reporter={reporter} saves={platform.saves} />, root);
 }

@@ -15,5 +15,18 @@
   "errors.sim.internal": "The game engine hit an unexpected error. Your last save is safe; please reload.",
   "errors.newgame.airline_name": "Choose an airline name of 1 to 40 characters.",
   "errors.newgame.home_country": "Choose a home country that has at least one airport.",
-  "errors.newgame.difficulty": "Choose easy, normal or hard difficulty."
+  "errors.newgame.difficulty": "Choose easy, normal or hard difficulty.",
+  "errors.save.write_failed": "The game could not be saved on this device. Check the free storage space.",
+  "errors.save.unreadable": "Your saved game could not be read, so a new game was started. Older saves were kept.",
+  "newgame.title": "New game",
+  "newgame.airline_name.label": "Airline name",
+  "newgame.home_country.label": "Home country",
+  "newgame.home_country.summary": "Hub: {city} ({iata}) · Starting cash: {cash}",
+  "newgame.difficulty.label": "Difficulty",
+  "newgame.difficulty.easy": "Easy",
+  "newgame.difficulty.normal": "Normal",
+  "newgame.difficulty.hard": "Hard",
+  "newgame.start": "Start",
+  "newgame.cancel": "Back to game",
+  "hud.newgame": "New game"
 }

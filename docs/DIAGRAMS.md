@@ -15,7 +15,8 @@ flowchart LR
     SEN["Sentry SDK"]
     UI -- "commands, resync" --> W
     W -- "MessagePack deltas, max 4/s (transferred)" --> UI
-    W -- snapshots --> SS
+    W -- "save bytes (transferred)" --> UI
+    UI -- "3 rolling copies" --> SS
     W -- gameplay events --> TQ
     UI -- "product + perf events" --> TQ
     CC -- "UI flags" --> UI
@@ -81,6 +82,33 @@ flowchart LR
   FX -.-> S5
   FX -.-> S7
   S14 --> OUT["delta, notifications, prompts, analytics"]
+```
+
+## 2b. Local autosave and load
+The Worker encodes saves; the UI thread writes them, because the Capacitor Filesystem plugin is only reachable from there. Each save is a new revision and only the newest 3 are kept. Loading tries the newest copy first and falls back to older ones.
+
+```mermaid
+sequenceDiagram
+  participant UI as UI thread (SaveSession)
+  participant W as Worker (controller)
+  participant S as SaveStore (IndexedDB / Filesystem)
+  Note over UI,S: Start-up
+  UI->>S: list(), revisions(newest save)
+  S-->>UI: rev 5, 4, 3
+  UI->>W: load(rev 5 bytes)
+  alt decodes
+    W-->>UI: init (seq, view, snapshot)
+  else corrupt
+    W-->>UI: loadFailed
+    UI->>W: load(rev 4 bytes) …
+  end
+  Note over UI,W: No save, or every copy failed: start a new game (new saveId)
+  Note over W: Playing
+  W-->>UI: update (new day, or just paused)
+  W->>W: next macrotask: sim.save()
+  W-->>UI: save(view, bytes)
+  UI->>S: write rev N+1 (data, then meta), drop revisions older than N-1
+  Note over UI,W: App to background: setSpeed 0, then save at once
 ```
 
 ## 3. Cloud save sync

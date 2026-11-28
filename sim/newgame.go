@@ -1,6 +1,7 @@
 package sim
 
 import (
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -117,20 +118,51 @@ func StartCash(w *content.World, home content.Country, b content.CountryBalance)
 // mainAirport is the home country's hub: the airport serving the largest city,
 // then the longest runway, then the lowest IATA code. "" if the country has none.
 func mainAirport(w *content.World, iso2 string) string {
+	return mainAirports(w)[iso2].IATA
+}
+
+// mainAirports returns each country's main airport (see mainAirport), by ISO2.
+func mainAirports(w *content.World) map[string]content.Airport {
 	pop := map[string]int64{}
 	for _, c := range w.Cities {
 		pop[c.ID] = c.Pop
 	}
-	var best content.Airport
+	best := map[string]content.Airport{}
 	for _, a := range w.Airports {
-		if a.ISO2 != iso2 {
-			continue
-		}
-		if best.IATA == "" || better(a, best, pop) {
-			best = a
+		if cur, ok := best[a.ISO2]; !ok || better(a, cur, pop) {
+			best[a.ISO2] = a
 		}
 	}
-	return best.IATA
+	return best
+}
+
+// HomeOption is a country the player can start in, for the new-game screen.
+type HomeOption struct {
+	ISO2           string `json:"iso2"`
+	NameKey        string `json:"nameKey"`    // i18n key of the country name (world namespace)
+	Hub            string `json:"hub"`        // IATA of the main airport
+	HubCityKey     string `json:"hubCityKey"` // i18n key of the hub's city name (world namespace)
+	StartCashCents int64  `json:"startCashCents"`
+}
+
+// HomeOptions lists every country with an airport, in ISO2 order, with the hub
+// and starting cash NewGame would give.
+func HomeOptions(data *bundle.Bundle) []HomeOption {
+	w := &data.World
+	hubs := mainAirports(w)
+	out := []HomeOption{}
+	for _, c := range w.Countries {
+		hub, ok := hubs[c.ISO2]
+		if !ok {
+			continue
+		}
+		out = append(out, HomeOption{
+			ISO2: c.ISO2, NameKey: content.CountryNameKey(c.ISO2), Hub: hub.IATA, HubCityKey: content.CityNameKey(hub.CityID),
+			StartCashCents: StartCash(w, c, data.Content.Balance.Countries),
+		})
+	}
+	slices.SortFunc(out, func(a, b HomeOption) int { return strings.Compare(a.ISO2, b.ISO2) })
+	return out
 }
 
 func better(a, b content.Airport, pop map[string]int64) bool {

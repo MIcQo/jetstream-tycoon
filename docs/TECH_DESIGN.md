@@ -102,8 +102,9 @@ type System interface {
 - **Commands and queries are JSON strings.** They are small, rare and easy to debug.
 - **State traffic is MessagePack bytes.** Go copies the bytes into a JS `Uint8Array` with `js.CopyBytesToJS`, and the Worker **transfers** its `ArrayBuffer` to the UI thread without copying.
 ```
-sim.newGame(json{airlineName, homeCountry, difficulty, seed}) → Uint8Array   // gzip(MessagePack) snapshot
-sim.load(Uint8Array snapshot) → json{ok, error?}                              // on success, the next update is kind "init"
+sim.homeOptions() → json[{iso2, nameKey, hub, hubCityKey, startCashCents}]   // new-game screen; no game needed
+sim.newGame(json{airlineName, homeCountry, difficulty, seed}) → json{view}
+sim.load(Uint8Array save) → json{view} | json{error}                          // the Worker then sends "init", or "loadFailed"
 sim.save() → Uint8Array                                                       // gzip(MessagePack) snapshot → SaveStore
 sim.command(json{type, ...}) → json{ok, errorKey?}
 sim.snapshot() → Uint8Array                                                   // MessagePack full state view; resets the delta baseline
@@ -179,6 +180,7 @@ type Airline struct {
 - Entity IDs come from a sequential counter (`State.NewID("pl")` → `pl1`, `pl2`, …), so the same commands always produce the same IDs.
 - `Airports` holds only airports whose state differs from content; an absent airport runs at its base level. `Countries` holds only owned countries.
 - `state.SortedKeys` is the one way to walk a map in game logic.
+- **New-game screen** (`web/src/ui/NewGame.tsx`): shown when there is no save, when every copy fails to load, or from the HUD. The player enters an airline name (checked with the same 1–40 character rule) and picks a home country and difficulty; the seed is random. Countries come from `sim.homeOptions()`, which lists each country with an airport, its hub and starting cash, so the screen shows exactly what `NewGame` will give. Names are i18n keys in the `world` namespace (`content/i18n/world`), and the list is sorted by the localized name. The default country is the browser language's region, then GB. A new game gets its save ID only once the Worker confirms it with `init`, so a rejected request never redirects the running game's autosaves.
 - A new game (`sim.NewGame`) validates the airline name (1–40 characters), the home country (it must have an airport) and the difficulty. It then gives the player the home country, its **main airport as hub** (largest city served, then longest runway), one starter plane (the cheapest lowest-tier model), and `StartCash` from §7.0.
 
 **Airport levels and access**:
@@ -389,6 +391,10 @@ Restructuring: all debt becomes one loan (10 years, high rate); the lowest-value
 - Snapshot = **gzip(MessagePack state)** behind a `JTSV` header (ADR-0009, ADR-0024; zstd was dropped for WASM size). A JSON export exists for debugging and bug reports.
   - Each snapshot also has metadata `{saveId, revision, tick, schemaVersion, contentVersion, deviceId, updatedAt, summary{cash, netWorth, day}}`.
 - Autosave: every game day, on pause, and when the app goes to the background. Keep the last 3 rolling copies (corruption safety).
+  - The Worker encodes (`sim.save()`) and posts `{kind: "save", view, buf}`; the UI thread writes it, since the Capacitor Filesystem plugin is only reachable there. Day and pause saves run in a later macrotask, after the update is posted; a background save runs at once. A save is skipped if the tick hasn't changed since the last one.
+  - Both platforms share one rolling store (`web/src/platform/saves/rolling.ts`) over a flat key → bytes backend: IndexedDB on the web (in memory if it is unavailable), files under `Data/saves/` on iOS/Android. A revision is written data first, then metadata, so a half-written revision is never listed.
+  - On start-up the newest save is continued. If its newest copy fails to load (`loadFailed`), the next older copy is tried. If every copy fails, a new game starts and the old copies are kept. The next revision is numbered above every kept one, so a corrupt copy is never overwritten in place.
+  - `deviceId` is a UUIDv7 created on first use and kept in the same store; `saveId` is a UUIDv7 per new game. `summary.netWorth` joins the metadata with the finance systems (M3).
 - Old saves are upgraded on load by versioned Go migrator funcs inside the simulation.
 
 ## 10. Accounts and auth (server)
@@ -610,6 +616,9 @@ The server is stateless, so it scales horizontally.
 
 ## 15. Testing
 - Simulation: formula unit tests, golden tests (seed + commands → state hash), and the balance bot over 5 game years.
+  - Golden scripts (`sim/script/scripts/*.json`) declare the new-game choices, the days to run and timed steps. A step queues a command or, with `saveReload`, saves and continues from the loaded save. They run natively and as WASM (`make determinism`).
+  - `save_reload` is the M2 exit check: a 30-day game at 4x with save round trips. A test also reruns every script with a save and reload at the start of each day and requires the same day hashes.
+  - Save compatibility: every schema version has a committed save in `sim/save/testdata/schemaN.save` that must still load, and every older version has a migrator. Bumping `SchemaVersion` without both fails CI.
 - Content validator in CI: IDs, references, chances sum to 1, expressions compile.
 - Server: integration tests against real Postgres/ClickHouse (testcontainers).
 - Mobile: Playwright on the web build; occasional device testing.

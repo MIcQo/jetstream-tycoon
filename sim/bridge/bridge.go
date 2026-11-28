@@ -29,6 +29,7 @@ type View struct {
 	AirlineName    string `json:"airlineName"`
 	HomeCountry    string `json:"homeCountry"`
 	ContentVersion string `json:"contentVersion"`
+	SchemaVersion  int    `json:"schemaVersion"` // save schema of the running game (state.SchemaVersion)
 }
 
 // AdvanceResult is the response of Advance.
@@ -82,6 +83,16 @@ func (s *Session) ReportNonFinite(context string, x float64) {
 		tick = s.engine.State.Tick
 	}
 	s.reports = append(s.reports, Report{Kind: "nonFinite", Context: context, Detail: fmt.Sprint(x), Tick: tick})
+}
+
+// HomeOptions lists the countries a new game can start in, with their hub and
+// starting cash (sim.HomeOption), as JSON. It needs no running game.
+func (s *Session) HomeOptions() (string, error) {
+	b, err := bundle.Load()
+	if err != nil {
+		return "", err
+	}
+	return marshal(sim.HomeOptions(&b))
 }
 
 // NewGame starts a new game from sim.NewGameParams JSON
@@ -199,7 +210,7 @@ func (s *Session) view() View {
 	p := st.Player()
 	return View{
 		Tick: st.Tick, Day: st.Day(), Speed: st.Speed, CashCents: p.CashCents,
-		AirlineName: p.Name, HomeCountry: p.Home, ContentVersion: s.contentVersion,
+		AirlineName: p.Name, HomeCountry: p.Home, ContentVersion: s.contentVersion, SchemaVersion: st.Version,
 	}
 }
 

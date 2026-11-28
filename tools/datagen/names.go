@@ -1,6 +1,8 @@
 package main
 
 import (
+	"github.com/MIcQo/jetstream-tycoon/sim/content"
+
 	"fmt"
 	"path/filepath"
 	"regexp"
@@ -44,12 +46,11 @@ func englishName(f Feature) string {
 	return f.str("NAME")
 }
 
-func countryKey(iso2 string) string { return "country." + strings.ToLower(iso2) + ".name" }
-
-// cityKey turns "ne:1159151622" / "oa:EGLL" into an i18n key segment.
-func cityKey(id string) string {
-	return "city." + strings.ToLower(strings.NewReplacer(":", "_", "-", "_").Replace(id)) + ".name"
-}
+// The i18n key rules are shared with the simulation, which sends these keys to the UI.
+var (
+	countryKey = content.CountryNameKey
+	cityKey    = content.CityNameKey
+)
 
 // Locales returns the generated locale codes in order.
 func locales() []string {

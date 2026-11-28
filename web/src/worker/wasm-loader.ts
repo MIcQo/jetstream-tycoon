@@ -13,7 +13,9 @@ declare global {
 
 /** Loads Go's wasm_exec.js and sim.wasm, and waits until the bridge API is registered. */
 export async function loadWasmBridge(wasmExecUrl: string, wasmUrl: string): Promise<SimBridge> {
-  await import(/* @vite-ignore */ wasmExecUrl);
+  // An absolute URL: Vite's dev server rejects imports of root-relative files in
+  // public/ ("should not be imported from source code"), but leaves full URLs alone.
+  await import(/* @vite-ignore */ new URL(wasmExecUrl, self.location.href).href);
   const GoCtor = globalThis.Go;
   if (!GoCtor) {
     throw new Error("wasm_exec.js did not define Go");

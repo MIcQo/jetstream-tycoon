@@ -1,7 +1,9 @@
 package sim_test
 
 import (
+	"encoding/json"
 	"errors"
+	"os"
 	"strings"
 	"testing"
 
@@ -205,5 +207,56 @@ func TestNewGameWithRealContent(t *testing.T) {
 	}
 	if m := big.State.Planes["pl1"].ModelID; m != "skylark_50" {
 		t.Errorf("starter plane = %s", m)
+	}
+}
+
+func TestHomeOptions(t *testing.T) {
+	b := testBundle()
+	b.World.Countries = append(b.World.Countries[1:], b.World.Countries[0]) // input order must not matter
+	got := sim.HomeOptions(b)
+	want := []sim.HomeOption{
+		{ISO2: "BIG", NameKey: "country.big.name", Hub: "BAA", HubCityKey: "city.big_city.name", StartCashCents: 1_000_00},
+		{ISO2: "SML", NameKey: "country.sml.name", Hub: "SSS", HubCityKey: "city.sml_city.name", StartCashCents: 2_000_00},
+		{ISO2: "ZRO", NameKey: "country.zro.name", Hub: "ZZZ", HubCityKey: "city.sml_city.name", StartCashCents: 5_000_00},
+	}
+	if len(got) != len(want) {
+		t.Fatalf("options = %+v", got)
+	}
+	for i := range want {
+		if got[i] != want[i] {
+			t.Errorf("option %d = %+v, want %+v", i, got[i], want[i])
+		}
+	}
+}
+
+// Every option starts a game with the hub and cash it advertises.
+func TestHomeOptionsMatchNewGame(t *testing.T) {
+	b, err := bundle.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := sim.HomeOptions(&b)
+	if len(opts) < 200 {
+		t.Fatalf("%d home options, want at least 200", len(opts))
+	}
+	raw, err := os.ReadFile("../content/i18n/world/en.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var names map[string]string
+	if err := json.Unmarshal(raw, &names); err != nil {
+		t.Fatal(err)
+	}
+	for _, o := range opts {
+		if names[o.NameKey] == "" || names[o.HubCityKey] == "" {
+			t.Errorf("%s: no English name for %s or %s", o.ISO2, o.NameKey, o.HubCityKey)
+		}
+		e, err := sim.NewGame(params(o.ISO2), &b)
+		if err != nil {
+			t.Fatalf("%s: %v", o.ISO2, err)
+		}
+		if p := e.State.Player(); p.Hubs[0] != o.Hub || p.CashCents != o.StartCashCents {
+			t.Errorf("%s: game hub %s cash %d, option %+v", o.ISO2, p.Hubs[0], p.CashCents, o)
+		}
 	}
 }

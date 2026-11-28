@@ -1,5 +1,7 @@
 // Package script runs scripted games for determinism checks (TECH_DESIGN §15):
 // a seed, a number of days and timed commands, producing one state hash per day.
+// A step can also save the game and load it back, so the scripts check that a
+// save round trip doesn't change the game.
 // The same embedded scripts run natively (amd64, arm64) and compiled to wasm.
 package script
 
@@ -14,16 +16,20 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim"
 	"github.com/MIcQo/jetstream-tycoon/sim/command"
 	"github.com/MIcQo/jetstream-tycoon/sim/content/bundle"
+	"github.com/MIcQo/jetstream-tycoon/sim/engine"
+	"github.com/MIcQo/jetstream-tycoon/sim/save"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
 //go:embed scripts/*.json scripts/*.golden
 var files embed.FS
 
-// Step queues a command just before the given tick runs.
+// Step queues a command just before the given tick runs, or, with SaveReload,
+// encodes the game as a save and continues from the decoded save instead.
 type Step struct {
-	AtTick  int64           `json:"atTick"`
-	Command json.RawMessage `json:"command"`
+	AtTick     int64           `json:"atTick"`
+	Command    json.RawMessage `json:"command,omitempty"`
+	SaveReload bool            `json:"saveReload,omitempty"`
 }
 
 // Script is a scripted game.
@@ -43,9 +49,21 @@ func Parse(data []byte) (Script, error) {
 	if s.Days <= 0 {
 		return Script{}, fmt.Errorf("script %q: days must be positive", s.Name)
 	}
-	for i := 1; i < len(s.Steps); i++ {
-		if s.Steps[i].AtTick < s.Steps[i-1].AtTick {
+	for i, st := range s.Steps {
+		if st.SaveReload == (len(st.Command) > 0) {
+			return Script{}, fmt.Errorf("script %q: step %d needs exactly one of command and saveReload", s.Name, i)
+		}
+		if i == 0 {
+			continue
+		}
+		prev := s.Steps[i-1]
+		if st.AtTick < prev.AtTick {
 			return Script{}, fmt.Errorf("script %q: steps out of tick order at step %d", s.Name, i)
+		}
+		// A save holds the state, not the command queue: a command queued just
+		// before a save at the same tick would be lost.
+		if st.SaveReload && !prev.SaveReload && st.AtTick == prev.AtTick {
+			return Script{}, fmt.Errorf("script %q: step %d saves after a command at the same tick", s.Name, i)
 		}
 	}
 	return s, nil
@@ -66,6 +84,13 @@ func Run(s Script) ([]string, error) {
 	next := 0
 	for tick := int64(0); tick < int64(s.Days)*state.TicksPerDay; tick++ {
 		for next < len(s.Steps) && s.Steps[next].AtTick == tick {
+			if s.Steps[next].SaveReload {
+				if e, err = reload(e, &data); err != nil {
+					return nil, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
+				}
+				next++
+				continue
+			}
 			c, err := command.Decode(s.Steps[next].Command)
 			if err != nil {
 				return nil, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
@@ -79,6 +104,20 @@ func Run(s Script) ([]string, error) {
 		}
 	}
 	return hashes, nil
+}
+
+// reload saves the running game and returns a new engine on the decoded save,
+// as the app does when it is reopened.
+func reload(e *engine.Engine, data *bundle.Bundle) (*engine.Engine, error) {
+	b, err := save.Encode(e.State, data.ContentVersion)
+	if err != nil {
+		return nil, err
+	}
+	st, _, err := save.Decode(b)
+	if err != nil {
+		return nil, err
+	}
+	return engine.New(st, data, sim.Systems()...), nil
 }
 
 // Embedded is a script shipped with the binary, with its golden day hashes.

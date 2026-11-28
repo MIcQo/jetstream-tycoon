@@ -9,6 +9,7 @@ const view = { tick: 1, day: 0, speed: 1, cashCents: 500 };
 
 function fakeRaw(calls: string[]): RawSimApi {
   return {
+    homeOptions: () => JSON.stringify([{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }]),
     newGame: (req) => {
       calls.push(`newGame ${req}`);
       return JSON.stringify(view);
@@ -41,6 +42,7 @@ describe("jsonBridge", () => {
   it("serialises requests and parses responses", () => {
     const calls: string[] = [];
     const b = jsonBridge(fakeRaw(calls));
+    expect(b.homeOptions()).toEqual([{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }]);
     expect(b.newGame(game(7))).toEqual(view);
     const adv = b.advance(3);
     expect(adv.notifications).toEqual([{ key: "notifications.day.started", params: { day: "1" } }]);
@@ -64,6 +66,7 @@ describe("jsonBridge", () => {
 describe("jsonBridge errors", () => {
   it("throws SimError for {error} responses", () => {
     const raw: RawSimApi = {
+      homeOptions: () => JSON.stringify({ error: "x" }),
       newGame: () => JSON.stringify({ error: "newGame request: bad" }),
       advance: () => JSON.stringify({ error: "errors.sim.not_started" }),
       command: () => JSON.stringify({ ok: true }),
@@ -74,6 +77,7 @@ describe("jsonBridge errors", () => {
     };
     const b = jsonBridge(raw);
     expect(() => b.newGame(game(1))).toThrow(SimError);
+    expect(() => b.homeOptions()).toThrow("x");
     expect(() => b.advance(1)).toThrow("errors.sim.not_started");
     expect(b.command({ type: "setSpeed", speed: 1 })).toEqual({ ok: true });
     expect(() => b.save()).toThrow("errors.sim.not_started");
@@ -83,12 +87,12 @@ describe("jsonBridge errors", () => {
   });
 
   it("rejects a save response that is neither bytes nor an error", () => {
-    const raw: RawSimApi = { newGame: () => "{}", advance: () => "{}", command: () => "{}", save: () => "{}", load: () => "{}", snapshot: () => "{}", delta: () => "{}" };
+    const raw: RawSimApi = { homeOptions: () => "[]", newGame: () => "{}", advance: () => "{}", command: () => "{}", save: () => "{}", load: () => "{}", snapshot: () => "{}", delta: () => "{}" };
     expect(() => jsonBridge(raw).save()).toThrow("save: unexpected response");
   });
 
   it("does not treat JSON null or primitives as errors", () => {
-    const raw: RawSimApi = { newGame: () => "null", advance: () => "1", command: () => '"x"', save: () => new Uint8Array(), load: () => "null", snapshot: () => new Uint8Array(), delta: () => new Uint8Array() };
+    const raw: RawSimApi = { homeOptions: () => "[]", newGame: () => "null", advance: () => "1", command: () => '"x"', save: () => new Uint8Array(), load: () => "null", snapshot: () => new Uint8Array(), delta: () => new Uint8Array() };
     const b = jsonBridge(raw);
     expect(b.newGame(game(1))).toBeNull();
     expect(b.command({ type: "t" })).toBe("x");

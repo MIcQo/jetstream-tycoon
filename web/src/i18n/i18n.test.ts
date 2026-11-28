@@ -14,4 +14,11 @@ describe("initI18n", () => {
     const t = await initI18n("en-XA");
     expect(t("fleet.summary.count", { count: 3 })).toBe("⟦3 plánés⟧");
   });
+
+  it("loads country and city names into the world namespace", async () => {
+    const t = await initI18n("en");
+    expect(t("country.gb.name", { ns: "world" })).toBe("United Kingdom");
+    const xa = await initI18n("en-XA");
+    expect(xa("country.gb.name", { ns: "world" })).toMatch(/^⟦.+⟧$/);
+  });
 });

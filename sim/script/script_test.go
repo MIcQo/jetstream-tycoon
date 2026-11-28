@@ -106,6 +106,65 @@ func TestParseErrors(t *testing.T) {
 	}
 }
 
+func TestParseSaveReloadSteps(t *testing.T) {
+	for name, steps := range map[string]string{
+		"neither":            `[{"atTick":1}]`,
+		"both":               `[{"atTick":1,"command":{},"saveReload":true}]`,
+		"save after command": `[{"atTick":1,"command":{}},{"atTick":1,"saveReload":true}]`,
+	} {
+		if _, err := script.Parse([]byte(`{"name":"x","days":1,"steps":` + steps + `}`)); err == nil {
+			t.Errorf("%s: Parse succeeded", name)
+		}
+	}
+	for name, steps := range map[string]string{
+		"save then command": `[{"atTick":1,"saveReload":true},{"atTick":1,"command":{}}]`,
+		"two saves":         `[{"atTick":1,"saveReload":true},{"atTick":1,"saveReload":true}]`,
+		"later tick":        `[{"atTick":1,"command":{}},{"atTick":2,"saveReload":true}]`,
+	} {
+		if _, err := script.Parse([]byte(`{"name":"x","days":1,"steps":` + steps + `}`)); err != nil {
+			t.Errorf("%s: %v", name, err)
+		}
+	}
+}
+
+// TestSaveReloadChangesNothing is the M2 exit criterion in general form: saving
+// and loading at the start of every day, or not at all, gives the same day
+// hashes for every embedded script.
+func TestSaveReloadChangesNothing(t *testing.T) {
+	all, err := script.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range all {
+		var plain, daily []script.Step
+		next := 0
+		for day := range e.Script.Days {
+			daily = append(daily, script.Step{AtTick: int64(day) * 24, SaveReload: true})
+			for next < len(e.Script.Steps) && e.Script.Steps[next].AtTick < int64(day+1)*24 {
+				if st := e.Script.Steps[next]; !st.SaveReload {
+					plain = append(plain, st)
+					daily = append(daily, st)
+				}
+				next++
+			}
+		}
+		want, err := script.Run(script.Script{Name: e.Script.Name, Game: e.Script.Game, Days: e.Script.Days, Steps: plain})
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := script.Run(script.Script{Name: e.Script.Name, Game: e.Script.Game, Days: e.Script.Days, Steps: daily})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("%s: daily save/reload changed the game", e.Script.Name)
+		}
+		if !reflect.DeepEqual(want, e.Golden) {
+			t.Errorf("%s: the script without its saves differs from its golden file", e.Script.Name)
+		}
+	}
+}
+
 func TestRunRejectsUndecodableCommand(t *testing.T) {
 	s, _ := script.Parse([]byte(`{"name":"x","game":{"seed":1,"airlineName":"T","homeCountry":"GB","difficulty":"normal"},"days":1,"steps":[{"atTick":0,"command":{"type":"nope"}}]}`))
 	if _, err := script.Run(s); err == nil {

@@ -13,6 +13,8 @@ export interface SimView {
   homeCountry?: string;
   /** Version of the content compiled into sim.wasm (e.g. "c79fa5ed651d9"). */
   contentVersion?: string;
+  /** Save schema of the running game (state.SchemaVersion). */
+  schemaVersion?: number;
 }
 
 export interface SimNotification {
@@ -49,14 +51,36 @@ export interface NewGameParams {
   difficulty: Difficulty;
 }
 
+/** A country a new game can start in (sim.HomeOption). */
+export interface HomeOption {
+  iso2: string;
+  /** i18n key of the country name, in the `world` namespace. */
+  nameKey: string;
+  hub: string; // IATA
+  /** i18n key of the hub's city name, in the `world` namespace. */
+  hubCityKey: string;
+  startCashCents: number;
+}
+
 export type ToWorker =
   | ({ kind: "start" } & NewGameParams)
+  /** Countries for the new-game screen; works before a game is running. */
+  | { kind: "homeOptions" }
   | { kind: "setSpeed"; speed: Speed }
   /** The UI saw a sequence gap and needs a fresh full snapshot. */
-  | { kind: "resync" };
+  | { kind: "resync" }
+  /** Replace the running game with a save from the SaveStore. */
+  | { kind: "load"; data: Uint8Array }
+  /** Save now (the app is going to the background). */
+  | { kind: "save" };
 
 export type FromWorker =
   | { kind: "init"; seq: number; view: SimView; buf: Uint8Array }
   | { kind: "update"; seq: number; view: SimView; notifications: SimNotification[]; buf: Uint8Array }
   | { kind: "error"; errorKey: string; report?: SimErrorReport }
+  /** Save bytes (gzip MessagePack) for the SaveStore, with the view they were taken at. */
+  | { kind: "save"; view: SimView; buf: Uint8Array }
+  /** A `load` failed; the previous game, if any, keeps running. */
+  | { kind: "loadFailed"; message: string }
+  | { kind: "homeOptions"; options: HomeOption[] }
   | { kind: "simReports"; reports: SimReport[] };

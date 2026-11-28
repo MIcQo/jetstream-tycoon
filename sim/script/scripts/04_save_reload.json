@@ -1,0 +1,14 @@
+{
+  "name": "save_reload",
+  "game": { "seed": 2024, "airlineName": "Reload Air", "homeCountry": "JP", "difficulty": "normal" },
+  "days": 30,
+  "steps": [
+    { "atTick": 0, "command": { "type": "setSpeed", "speed": 4 } },
+    { "atTick": 1, "saveReload": true },
+    { "atTick": 337, "saveReload": true },
+    { "atTick": 360, "command": { "type": "setSpeed", "speed": 0 } },
+    { "atTick": 361, "saveReload": true },
+    { "atTick": 400, "command": { "type": "setSpeed", "speed": 4 } },
+    { "atTick": 719, "saveReload": true }
+  ]
+}

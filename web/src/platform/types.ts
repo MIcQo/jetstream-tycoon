@@ -23,8 +23,38 @@ export interface Ads {
   showRewarded(placement: string): Promise<{ rewarded: boolean }>;
 }
 
+/** Metadata stored next to each save revision (TECH_DESIGN §9). */
+export interface SaveMeta {
+  saveId: string; // UUIDv7
+  revision: number; // 1, 2, 3, ... per save
+  tick: number;
+  day: number;
+  schemaVersion: number;
+  contentVersion: string;
+  deviceId: string;
+  updatedAt: number; // Unix ms
+  airlineName: string;
+  homeCountry: string;
+  cashCents: number;
+}
+
+/**
+ * Local saves. Each write adds a revision; only the newest `keep` revisions of a
+ * save are kept (3 rolling copies, for corruption safety).
+ */
+export interface SaveStore {
+  write(meta: SaveMeta, data: Uint8Array): Promise<void>;
+  /** The newest revision of every save, newest save first. */
+  list(): Promise<SaveMeta[]>;
+  /** Every kept revision of a save, newest first. */
+  revisions(saveId: string): Promise<SaveMeta[]>;
+  read(saveId: string, revision: number): Promise<Uint8Array | undefined>;
+  remove(saveId: string): Promise<void>;
+  /** A random ID for this installation, created on first use. */
+  deviceId(): Promise<string>;
+}
+
 // Declared now, implemented in later milestones:
-// - SaveStore (IndexedDB / Capacitor Filesystem) — M2
 // - SecureTokens (Keychain / Keystore), SignIn (Apple / Google / email) — M9
 // - LocalNotifications, AdMob — M11
 
@@ -33,4 +63,5 @@ export interface Platform {
   lifecycle: Lifecycle;
   haptics: Haptics;
   ads: Ads;
+  saves: SaveStore;
 }
