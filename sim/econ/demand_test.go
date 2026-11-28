@@ -102,7 +102,7 @@ func TestPricing(t *testing.T) {
 		want  float64
 	}{
 		{100_00, 1},
-		{25_00, 2},     // 4^1.5 = 8 → clamped to max
+		{25_00, 2},      // 4^1.5 = 8 → clamped to max
 		{400_00, 0.125}, // 0.25^1.5
 		{10_000_00, 0.1},
 		{0, 2},
@@ -143,7 +143,7 @@ func TestAttractivenessAndShares(t *testing.T) {
 		t.Errorf("reputation 80 = %v", v)
 	}
 	s.Airlines["P"].Reputation = 50
-		// A worn fleet lowers it; a modifier raises it.
+	// A worn fleet lowers it; a modifier raises it.
 	s.Planes["pl1"] = &state.Plane{ID: "pl1", Condition: 0.5, Level: 3}
 	r.PlaneIDs = []state.ID{"pl1", "pl9"} // pl9 missing: counted as an empty seat in the average
 	if cond, lvl := econ.RouteFleet(s, r); cond != 0.25 || lvl != 1.5 {
