@@ -59,5 +59,8 @@ func Decode(gz []byte) (Bundle, error) {
 	if b.ContentVersion == "" {
 		return Bundle{}, fmt.Errorf("bundle: missing contentVersion")
 	}
+	if err := b.World.CheckSorted(); err != nil {
+		return Bundle{}, fmt.Errorf("bundle: %w", err)
+	}
 	return b, nil
 }

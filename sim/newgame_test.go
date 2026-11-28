@@ -31,8 +31,8 @@ func testBundle() *bundle.Bundle {
 	}
 	b.World.Countries = []content.Country{
 		{ISO2: "BIG", Stats: content.CountryStats{PriceBase: 40_000_00}},
-		{ISO2: "SML", Stats: content.CountryStats{PriceBase: 10_000_00}},
 		{ISO2: "NON", Stats: content.CountryStats{PriceBase: 1}},
+		{ISO2: "SML", Stats: content.CountryStats{PriceBase: 10_000_00}},
 		{ISO2: "ZRO", Stats: content.CountryStats{PriceBase: 0}},
 	}
 	b.World.Cities = []content.City{{ID: "big_city", Pop: 5_000_000}, {ID: "small_city", Pop: 100_000}, {ID: "sml_city", Pop: 200_000}}
@@ -115,13 +115,6 @@ func TestStartCash(t *testing.T) {
 	// A home country without a price gets the maximum.
 	if got := cash("ZRO"); got != 5_000_00 {
 		t.Errorf("priceless home = %d", got)
-	}
-}
-
-func TestCountryPrice(t *testing.T) {
-	c := content.Country{Stats: content.CountryStats{PriceBase: 1234.4}}
-	if got := sim.CountryPriceCents(c, content.CountryBalance{PriceK: 10}); got != 12344 {
-		t.Errorf("price = %d", got)
 	}
 }
 

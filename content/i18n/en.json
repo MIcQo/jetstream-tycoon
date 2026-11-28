@@ -22,5 +22,11 @@
   "planes.meridian_180.name": "Meridian 180",
   "planes.meridian_180lr.name": "Meridian 180LR",
   "planes.skylark_50.name": "Skylark 50",
-  "planes.swift_90.name": "Swift 90"
+  "planes.swift_90.name": "Swift 90",
+  "errors.cmd.no_airline": "That airline doesn't exist.",
+  "errors.cmd.airline_inactive": "An airline in liquidation or bankruptcy can't do that.",
+  "errors.cmd.insufficient_cash": "Not enough cash for that.",
+  "errors.cmd.unknown_country": "That country doesn't exist.",
+  "errors.cmd.not_player_action": "Only the player can do that.",
+  "errors.cmd.country_owned": "That country already has an owner. Make a buyout offer instead."
 }

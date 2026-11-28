@@ -33,3 +33,41 @@ func TestDecodeInto(t *testing.T) {
 		t.Error("unknown field accepted")
 	}
 }
+
+func TestWorldLookupsAndSortCheck(t *testing.T) {
+	w := content.World{
+		Countries: []content.Country{{ISO2: "AA"}, {ISO2: "BB"}},
+		Airports:  []content.Airport{{IATA: "AAA"}, {IATA: "BBB"}},
+		Cities:    []content.City{{ID: "a"}, {ID: "b"}},
+	}
+	if err := w.CheckSorted(); err != nil {
+		t.Fatal(err)
+	}
+	if c, ok := w.Country("BB"); !ok || c.ISO2 != "BB" {
+		t.Error("country lookup")
+	}
+	if a, ok := w.Airport("AAA"); !ok || a.IATA != "AAA" {
+		t.Error("airport lookup")
+	}
+	if c, ok := w.City("b"); !ok || c.ID != "b" {
+		t.Error("city lookup")
+	}
+	if _, ok := w.Country("CC"); ok {
+		t.Error("missing country found")
+	}
+	if _, ok := w.Airport("ZZZ"); ok {
+		t.Error("missing airport found")
+	}
+	if _, ok := w.City("z"); ok {
+		t.Error("missing city found")
+	}
+	for name, bad := range map[string]content.World{
+		"countries": {Countries: []content.Country{{ISO2: "BB"}, {ISO2: "AA"}}},
+		"airports":  {Airports: []content.Airport{{IATA: "AAA"}, {IATA: "AAA"}}},
+		"cities":    {Cities: []content.City{{ID: "b"}, {ID: "a"}}},
+	} {
+		if err := bad.CheckSorted(); err == nil {
+			t.Errorf("unsorted %s accepted", name)
+		}
+	}
+}

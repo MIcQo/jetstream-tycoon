@@ -55,10 +55,12 @@ func TestCommands(t *testing.T) {
 	must(t)(s.NewGame(`{"seed":1,"airlineName":"Test Air","homeCountry":"GB","difficulty":"normal"}`))
 
 	cases := map[string]string{
-		`{"type":"setSpeed","speed":4}`: `{"ok":true}`,
-		`{"type":"setSpeed","speed":3}`: `{"ok":false,"errorKey":"errors.cmd.invalid_speed"}`,
-		`{"type":"warp"}`:               `{"ok":false,"errorKey":"errors.cmd.unknown_type"}`,
-		`{oops`:                         `{"ok":false,"errorKey":"errors.cmd.malformed"}`,
+		`{"type":"setSpeed","speed":4}`:        `{"ok":true}`,
+		`{"type":"setSpeed","speed":3}`:        `{"ok":false,"errorKey":"errors.cmd.invalid_speed"}`,
+		`{"type":"warp"}`:                      `{"ok":false,"errorKey":"errors.cmd.unknown_type"}`,
+		`{oops`:                                `{"ok":false,"errorKey":"errors.cmd.malformed"}`,
+		`{"type":"buyCountry","country":"GB"}`: `{"ok":false,"errorKey":"errors.cmd.country_owned"}`,
+		`{"type":"buyCountry","country":"MS"}`: `{"ok":true}`,
 	}
 	for in, want := range cases {
 		if got := s.Command(in); got != want {
@@ -67,8 +69,12 @@ func TestCommands(t *testing.T) {
 	}
 
 	// Accepted commands apply at the next boundary, even with Advance(0) while paused.
-	if v := decode[bridge.AdvanceResult](t, must(t)(s.Advance(0))).View; v.Speed != 4 || v.Tick != 0 {
-		t.Fatalf("after Advance(0): %+v", v)
+	before := decode[bridge.View](t, must(t)(s.NewGame(`{"seed":1,"airlineName":"Test Air","homeCountry":"GB","difficulty":"normal"}`))).CashCents
+	for in := range cases {
+		s.Command(in)
+	}
+	if v := decode[bridge.AdvanceResult](t, must(t)(s.Advance(0))).View; v.Speed != 4 || v.Tick != 0 || v.CashCents >= before {
+		t.Fatalf("after Advance(0): %+v (cash before %d)", v, before)
 	}
 }
 

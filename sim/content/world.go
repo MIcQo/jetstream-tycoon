@@ -3,6 +3,7 @@ package content
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -94,4 +95,55 @@ func CountryNameKey(iso2 string) string { return "country." + strings.ToLower(is
 // namespace separator, so it and "-" become "_".
 func CityNameKey(id string) string {
 	return "city." + strings.ToLower(strings.NewReplacer(":", "_", "-", "_").Replace(id)) + ".name"
+}
+
+// CheckSorted reports an error unless countries, airports and cities are sorted
+// by their key without duplicates, which the lookups below rely on.
+func (w *World) CheckSorted() error {
+	for i := 1; i < len(w.Countries); i++ {
+		if w.Countries[i-1].ISO2 >= w.Countries[i].ISO2 {
+			return fmt.Errorf("countries not sorted at %s", w.Countries[i].ISO2)
+		}
+	}
+	for i := 1; i < len(w.Airports); i++ {
+		if w.Airports[i-1].IATA >= w.Airports[i].IATA {
+			return fmt.Errorf("airports not sorted at %s", w.Airports[i].IATA)
+		}
+	}
+	for i := 1; i < len(w.Cities); i++ {
+		if w.Cities[i-1].ID >= w.Cities[i].ID {
+			return fmt.Errorf("cities not sorted at %s", w.Cities[i].ID)
+		}
+	}
+	return nil
+}
+
+// The world slices are sorted by their key (datagen writes them sorted and
+// `datagen check` enforces it), so lookups are binary searches.
+
+// Country returns the country with the ISO2 code.
+func (w *World) Country(iso2 string) (Country, bool) {
+	i, ok := slices.BinarySearchFunc(w.Countries, iso2, func(c Country, k string) int { return strings.Compare(c.ISO2, k) })
+	if !ok {
+		return Country{}, false
+	}
+	return w.Countries[i], true
+}
+
+// Airport returns the airport with the IATA code.
+func (w *World) Airport(iata string) (Airport, bool) {
+	i, ok := slices.BinarySearchFunc(w.Airports, iata, func(a Airport, k string) int { return strings.Compare(a.IATA, k) })
+	if !ok {
+		return Airport{}, false
+	}
+	return w.Airports[i], true
+}
+
+// City returns the city with the ID.
+func (w *World) City(id string) (City, bool) {
+	i, ok := slices.BinarySearchFunc(w.Cities, id, func(c City, k string) int { return strings.Compare(c.ID, k) })
+	if !ok {
+		return City{}, false
+	}
+	return w.Cities[i], true
 }

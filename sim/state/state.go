@@ -75,6 +75,33 @@ type Airline struct {
 	Status             string    `json:"status"` // ok | warning | distress | liquidation | bankrupt
 	RestructuringsLeft int       `json:"restructuringsLeft"`
 	Hubs               []string  `json:"hubs"` // IATA, sorted
+	// Today is today's money flow by ledger category (Cat*), in cents: income
+	// positive, costs negative. The Economy system closes it into the daily history.
+	Today map[string]int64 `json:"today,omitempty"`
+}
+
+// Airline statuses (TECH_DESIGN §8).
+const (
+	StatusOK          = "ok"
+	StatusWarning     = "warning"
+	StatusDistress    = "distress"
+	StatusLiquidation = "liquidation"
+	StatusBankrupt    = "bankrupt"
+)
+
+// Ledger categories for Airline.Today and the finance charts.
+const (
+	CatCountries = "countries" // country purchases and upkeep
+)
+
+// Book changes the airline's cash by cents (negative for a cost) and records it
+// under a ledger category. Every change to an airline's cash goes through Book.
+func (a *Airline) Book(category string, cents int64) {
+	a.CashCents += cents
+	if a.Today == nil {
+		a.Today = map[string]int64{}
+	}
+	a.Today[category] += cents
 }
 
 // Country is the ownership state of a country. Countries absent from the map are unowned.

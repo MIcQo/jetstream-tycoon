@@ -28,5 +28,13 @@
   "newgame.difficulty.hard": "Hard",
   "newgame.start": "Start",
   "newgame.cancel": "Back to game",
-  "hud.newgame": "New game"
+  "hud.newgame": "New game",
+  "errors.cmd.no_airline": "That airline doesn't exist.",
+  "errors.cmd.airline_inactive": "An airline in liquidation or bankruptcy can't do that.",
+  "errors.cmd.insufficient_cash": "Not enough cash for that.",
+  "errors.cmd.unknown_country": "That country doesn't exist.",
+  "errors.cmd.not_player_action": "Only the player can do that.",
+  "errors.cmd.country_owned": "That country already has an owner. Make a buyout offer instead.",
+  "errors.cmd.malformed": "That action could not be understood.",
+  "errors.cmd.unknown_type": "That action isn't supported by this version of the game."
 }

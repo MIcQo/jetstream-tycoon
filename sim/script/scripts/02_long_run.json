@@ -7,5 +7,7 @@
     "difficulty": "hard"
   },
   "days": 90,
-  "steps": []
+  "steps": [
+    { "atTick": 30, "command": { "type": "buyCountry", "country": "MS" } }
+  ]
 }

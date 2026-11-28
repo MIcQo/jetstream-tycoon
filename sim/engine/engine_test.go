@@ -54,8 +54,8 @@ func TestSystemsRunInOrderAndDaysFire(t *testing.T) {
 type badCmd struct{}
 
 func (badCmd) Type() string                { return "bad" }
-func (badCmd) Validate(*state.State) error { return errors.New("plain error") }
-func (badCmd) Apply(*state.State)          { panic("must not apply") }
+func (badCmd) Validate(*command.Ctx) error { return errors.New("plain error") }
+func (badCmd) Apply(*command.Ctx)          { panic("must not apply") }
 
 func TestCommandsApplyAtTickBoundaryInOrder(t *testing.T) {
 	var seen []int
@@ -75,8 +75,8 @@ func TestCommandsApplyAtTickBoundaryInOrder(t *testing.T) {
 		t.Fatalf("systems saw speeds %v, want last valid command (4) applied before the first tick", seen)
 	}
 	wantRejected := []engine.Rejection{
-		{Type: "setSpeed", ErrorKey: "errors.cmd.invalid_speed"},
-		{Type: "bad", ErrorKey: "errors.cmd.unknown"},
+		{Airline: state.PlayerID, Type: "setSpeed", ErrorKey: "errors.cmd.invalid_speed"},
+		{Airline: state.PlayerID, Type: "bad", ErrorKey: "errors.cmd.unknown"},
 	}
 	if !reflect.DeepEqual(out.Rejected, wantRejected) {
 		t.Fatalf("rejected = %+v, want %+v", out.Rejected, wantRejected)
@@ -86,6 +86,12 @@ func TestCommandsApplyAtTickBoundaryInOrder(t *testing.T) {
 	e.Enqueue(command.SetSpeed{Speed: 0})
 	if paused := e.Advance(0); len(paused.Rejected) != 0 || e.State.Speed != 0 || e.State.Tick != 2 {
 		t.Fatalf("Advance(0): speed=%d tick=%d rejected=%v", e.State.Speed, e.State.Tick, paused.Rejected)
+	}
+
+	// AI airlines queue through the same path; only the player sets the speed.
+	e.EnqueueAs("A1", command.SetSpeed{Speed: 2})
+	if ai := e.Advance(0); len(ai.Rejected) != 1 || ai.Rejected[0].Airline != "A1" || ai.Rejected[0].ErrorKey != "errors.cmd.not_player_action" || e.State.Speed != 0 {
+		t.Fatalf("AI setSpeed: %+v speed %d", ai.Rejected, e.State.Speed)
 	}
 
 	// The queue is emptied: advancing again rejects nothing.

@@ -183,6 +183,13 @@ type Airline struct {
 - **New-game screen** (`web/src/ui/NewGame.tsx`): shown when there is no save, when every copy fails to load, or from the HUD. The player enters an airline name (checked with the same 1–40 character rule) and picks a home country and difficulty; the seed is random. Countries come from `sim.homeOptions()`, which lists each country with an airport, its hub and starting cash, so the screen shows exactly what `NewGame` will give. Names are i18n keys in the `world` namespace (`content/i18n/world`), and the list is sorted by the localized name. The default country is the browser language's region, then GB. A new game gets its save ID only once the Worker confirms it with `init`, so a rejected request never redirects the running game's autosaves.
 - A new game (`sim.NewGame`) validates the airline name (1–40 characters), the home country (it must have an airport) and the difficulty. It then gives the player the home country, its **main airport as hub** (largest city served, then longest runway), one starter plane (the cheapest lowest-tier model), and `StartCash` from §7.0.
 
+**Implementation notes (M3)**:
+- **Commands** (`sim/command`) are validated and applied with a `Ctx{State, Data, Airline}`. The acting airline comes from the caller: the bridge always uses the player, and AI controllers will queue with `Engine.EnqueueAs(airlineID, cmd)`. Command JSON never names the airline. Every error key is declared with `newError`, and a test checks that each one has English text in `content/i18n/en.json`.
+- Commands from an airline in liquidation or bankruptcy are rejected (`errors.cmd.airline_inactive`). Purchases never overdraw: cash must cover the price. Only running costs can push cash below zero.
+- **Money** moves only through `Airline.Book(category, cents)`, which updates cash and today's ledger (`Airline.Today`, by category). The Economy system closes the ledger into the daily history (M3.8).
+- **Formulas** shared by commands and systems live in `sim/econ`, so a price the UI shows is exactly the price charged.
+- **Countries** (M3.1): `buyCountry{country}` buys an unowned country at `econ.CountryPrice`. Ownership is exclusive; owned countries change hands only through buyout offers (M8.5).
+
 **Airport levels and access**:
 - Every airport has a real-world `baseLevel` from datagen: OurAirports `large_airport` = 3, `medium_airport` = 2.
 - An airport in an **unowned** country, or one leased by non-owners, runs at `level = baseLevel`.
