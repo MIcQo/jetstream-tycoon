@@ -5,6 +5,7 @@ import (
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
+	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
 func TestCountryPrice(t *testing.T) {
@@ -37,5 +38,92 @@ func TestLandingRightsPrices(t *testing.T) {
 	one := &content.Content{AirportLevels: c.AirportLevels[:1], Balance: c.Balance}
 	if got := econ.LandingRightsUpfront(one, country, 1); got != 50_000 {
 		t.Errorf("single level = %d", got)
+	}
+}
+
+func TestStartCash(t *testing.T) {
+	w := &content.World{Countries: []content.Country{
+		{ISO2: "AA", Stats: content.CountryStats{PriceBase: 400}},
+		{ISO2: "BB", Stats: content.CountryStats{PriceBase: 100}},
+		{ISO2: "ZZ", Stats: content.CountryStats{PriceBase: 0}},
+	}}
+	b := content.CountryBalance{PriceK: 1, StartCashCents: 1000, StartCashMinCents: 500, StartCashMaxCents: 5000, StartCashExponent: 0.5}
+	if got := econ.StartCash(w, w.Countries[1], b); got != 2000 { // 1000 · 4^0.5
+		t.Errorf("BB = %d", got)
+	}
+	if got := econ.StartCash(w, w.Countries[0], b); got != 1000 {
+		t.Errorf("AA = %d", got)
+	}
+	if got := econ.StartCash(w, w.Countries[2], b); got != 5000 {
+		t.Errorf("priceless = %d", got)
+	}
+	b.StartCashCents = 100
+	if got := econ.StartCash(w, w.Countries[0], b); got != 500 {
+		t.Errorf("min clamp = %d", got)
+	}
+}
+
+func TestAirportHelpers(t *testing.T) {
+	s := state.New(1)
+	ap := content.Airport{IATA: "AAA", ISO2: "AA", BaseLevel: 2}
+	if econ.AirportLevel(s, ap) != 2 || econ.AirportActive(s, "AAA") || econ.CountryOwner(s, "AA") != "" {
+		t.Error("untouched airport")
+	}
+	s.Airports["AAA"] = &state.Airport{IATA: "AAA", Level: 1}
+	if econ.AirportLevel(s, ap) != 1 {
+		t.Error("state level 1 must win over the base level")
+	}
+	s.Airports["AAA"].Level = 0
+	if econ.AirportLevel(s, ap) != 2 {
+		t.Error("level 0 falls back to the base level")
+	}
+	// Access: owner with an active airport, or unexpired rights.
+	s.Countries["AA"] = &state.Country{ISO2: "AA", OwnerID: "P"}
+	if econ.HasAccess(s, "P", ap) {
+		t.Error("owner without an active airport")
+	}
+	s.Airports["AAA"].Active = true
+	if !econ.HasAccess(s, "P", ap) || econ.HasAccess(s, "A1", ap) {
+		t.Error("owner access")
+	}
+	s.LandingRights[state.LandingRightKey("A1", "AAA")] = &state.LandingRight{ExpiresTick: 10}
+	s.Tick = 9
+	if !econ.HasAccess(s, "A1", ap) {
+		t.Error("lessee before expiry")
+	}
+	s.Tick = 10
+	if econ.HasAccess(s, "A1", ap) {
+		t.Error("lessee at expiry")
+	}
+	// An owner never uses landing rights at home.
+	s.LandingRights[state.LandingRightKey("P", "AAA")] = &state.LandingRight{ExpiresTick: 100}
+	s.Airports["AAA"].Active = false
+	if econ.HasAccess(s, "P", ap) {
+		t.Error("owner access through rights")
+	}
+}
+
+func TestRouteKmAndResale(t *testing.T) {
+	a := content.Airport{Lat: 0, Lon: 0}
+	b := content.Airport{Lat: 0, Lon: 1} // 111.195 km
+	if got := econ.RouteKm(a, b); got != 111 {
+		t.Errorf("km = %d", got)
+	}
+	c := content.Airport{Lat: 0, Lon: 1.0045} // 111.695 km rounds up
+	if got := econ.RouteKm(a, c); got != 112 {
+		t.Errorf("km = %d", got)
+	}
+	m := content.PlaneModel{PriceCents: 1000_00}
+	for _, tc := range []struct {
+		p    state.Plane
+		want int64
+	}{
+		{state.Plane{Level: 1, DepFactor: 1, Condition: 1}, 1000_00},
+		{state.Plane{Level: 3, DepFactor: 0.5, Condition: 0.8}, 480_00}, // 1000 · 1.2 · 0.5 · 0.8
+		{state.Plane{Level: 2, DepFactor: 0.25, Condition: 1}, 275_00},
+	} {
+		if got := econ.PlaneResale(m, &tc.p); got != tc.want {
+			t.Errorf("resale %+v = %d, want %d", tc.p, got, tc.want)
+		}
 	}
 }

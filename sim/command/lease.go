@@ -82,6 +82,9 @@ func (x EndLandingRights) Validate(c *Ctx) error {
 	if _, ok := c.State.LandingRights[state.LandingRightKey(c.Airline, x.Airport)]; !ok {
 		return ErrNoLandingRights
 	}
+	if routesAt(c.State, c.Airline, x.Airport) > 0 {
+		return ErrRouteUsesIt
+	}
 	return nil
 }
 

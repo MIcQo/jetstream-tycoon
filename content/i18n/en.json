@@ -47,5 +47,12 @@
   "errors.cmd.out_of_range": "The route is longer than the plane's range.",
   "errors.cmd.airport_too_small": "An airport on this route is too small for that plane.",
   "errors.cmd.runway_too_short": "A runway on this route is too short for that plane.",
-  "errors.cmd.already_on_route": "That plane is already on this route."
+  "errors.cmd.already_on_route": "That plane is already on this route.",
+  "errors.cmd.same_airport": "A route needs two different airports.",
+  "errors.cmd.route_too_short": "Those airports are too close for a route (at least 100 km).",
+  "errors.cmd.no_access": "You need an open airport in your own country, or landing rights, at both ends.",
+  "errors.cmd.route_exists": "You already fly that route.",
+  "errors.cmd.no_route_slot": "No free route slot at one of the airports: upgrade it or close a route.",
+  "errors.cmd.price_out_of_range": "That price is too far from the usual fare.",
+  "errors.cmd.route_uses_airport": "Close your routes at that airport first."
 }

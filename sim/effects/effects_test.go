@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/effects"
-	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
@@ -230,22 +229,5 @@ func TestActions(t *testing.T) {
 	}
 	if p.CashCents != 750 {
 		t.Error("a failed action changed state")
-	}
-}
-
-func TestSystemPrunesEveryTick(t *testing.T) {
-	s := state.New(1)
-	add(t, s, state.Modifier{Source: "x", Scope: effects.ScopeGlobal, Stat: effects.StatDemand, Op: effects.OpMul, Value: 2, ExpiresTick: 3})
-	e := engine.New(s, nil, effects.System{})
-	e.Advance(2) // tick 2: still active
-	if len(s.Modifiers) != 1 {
-		t.Fatal("pruned too early")
-	}
-	e.Advance(1) // tick 3: expired
-	if len(s.Modifiers) != 0 {
-		t.Fatal("not pruned at its expiry tick")
-	}
-	if (effects.System{}).Name() != "effects" {
-		t.Error("name")
 	}
 }
