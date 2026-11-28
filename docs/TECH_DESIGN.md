@@ -656,6 +656,9 @@ The server is stateless, so it scales horizontally.
 ## 15. Testing
 - Simulation: formula unit tests, golden tests (seed + commands → state hash), and the balance bot over 5 game years.
   - Golden scripts (`sim/script/scripts/*.json`) declare the new-game choices, the days to run and timed steps. A step queues a command or, with `saveReload`, saves and continues from the loaded save. They run natively and as WASM (`make determinism`).
+  - Scenario scripts check outcomes as well as hashes, through `script.Play`, which returns the final game and any rejected commands:
+    - `first_route_profit` is the M3 exit check. A UK starter kit opens LHR–EDI with its one plane, and every day from day 1 has a positive operating result.
+    - `overextended` spends its cash on unused assets. It loses money every day, goes into overdraft once its home country is idle, and pays interest.
   - `save_reload` is the M2 exit check: a 30-day game at 4x with save round trips. A test also reruns every script with a save and reload at the start of each day and requires the same day hashes.
   - Save compatibility: every schema version has a committed save in `sim/save/testdata/schemaN.save` that must still load, and every older version has a migrator. Bumping `SchemaVersion` without both fails CI.
 - Content validator in CI: IDs, references, chances sum to 1, expressions compile.

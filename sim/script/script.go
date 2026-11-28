@@ -72,38 +72,55 @@ func Parse(data []byte) (Script, error) {
 // Run plays the script with the embedded content and returns the state hash at
 // the end of every day.
 func Run(s Script) ([]string, error) {
+	res, err := Play(s)
+	return res.Hashes, err
+}
+
+// Result is the outcome of Play.
+type Result struct {
+	Engine   *engine.Engine     // the game at the end, for checking a scenario's outcome
+	Hashes   []string           // state hash at the end of every day
+	Rejected []engine.Rejection // commands that failed validation
+}
+
+// Play is Run that also returns the final game and the rejected commands, so
+// tests can check what a scenario achieved (for example its profit).
+func Play(s Script) (Result, error) {
+	var res Result
 	data, err := bundle.Load()
 	if err != nil {
-		return nil, err
+		return res, err
 	}
 	e, err := sim.NewGame(s.Game, &data)
 	if err != nil {
-		return nil, fmt.Errorf("script %q: new game: %w", s.Name, err)
+		return res, fmt.Errorf("script %q: new game: %w", s.Name, err)
 	}
-	hashes := make([]string, 0, s.Days)
+	res.Hashes = make([]string, 0, s.Days)
 	next := 0
 	for tick := int64(0); tick < int64(s.Days)*state.TicksPerDay; tick++ {
 		for next < len(s.Steps) && s.Steps[next].AtTick == tick {
 			if s.Steps[next].SaveReload {
 				if e, err = reload(e, &data); err != nil {
-					return nil, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
+					return res, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
 				}
 				next++
 				continue
 			}
 			c, err := command.Decode(s.Steps[next].Command)
 			if err != nil {
-				return nil, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
+				return res, fmt.Errorf("script %q step %d: %w", s.Name, next, err)
 			}
 			e.Enqueue(c)
 			next++
 		}
-		e.Advance(1)
+		out := e.Advance(1)
+		res.Rejected = append(res.Rejected, out.Rejected...)
 		if e.State.Tick%state.TicksPerDay == 0 {
-			hashes = append(hashes, e.State.Hash())
+			res.Hashes = append(res.Hashes, e.State.Hash())
 		}
 	}
-	return hashes, nil
+	res.Engine = e
+	return res, nil
 }
 
 // reload saves the running game and returns a new engine on the decoded save,

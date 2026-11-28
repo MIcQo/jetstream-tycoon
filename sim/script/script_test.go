@@ -22,8 +22,8 @@ func TestDeterministicScripts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(all) < 3 {
-		t.Fatalf("found %d scripts, want at least 3", len(all))
+	if len(all) < 6 {
+		t.Fatalf("found %d scripts, want at least 6", len(all))
 	}
 	for _, e := range all {
 		got, err := script.Run(e.Script)
@@ -176,5 +176,67 @@ func TestRunRejectsInvalidGame(t *testing.T) {
 	s, _ := script.Parse([]byte(`{"name":"x","game":{"seed":1,"airlineName":"","homeCountry":"GB","difficulty":"normal"},"days":1}`))
 	if _, err := script.Run(s); err == nil || !strings.Contains(err.Error(), "new game") {
 		t.Errorf("invalid game params: %v", err)
+	}
+}
+
+func scenario(t *testing.T, name string) script.Result {
+	t.Helper()
+	all, err := script.All()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range all {
+		if e.Script.Name == name {
+			res, err := script.Play(e.Script)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if len(res.Rejected) != 0 {
+				t.Fatalf("%s: rejected commands %+v", name, res.Rejected)
+			}
+			return res
+		}
+	}
+	t.Fatalf("no script %q", name)
+	return script.Result{}
+}
+
+// M3 exit criterion: with the starter kit (home hub, one plane, starting cash),
+// opening one domestic route makes a positive daily operating profit by day 3.
+func TestFirstRouteProfit(t *testing.T) {
+	h := scenario(t, "first_route_profit").Engine.State.Player().History
+	if len(h) < 4 {
+		t.Fatalf("only %d days of history", len(h))
+	}
+	for _, d := range h[1:4] {
+		if d.OperatingCents <= 0 || d.Flows["tickets"] <= 0 || d.Ops.Flights == 0 {
+			t.Errorf("day %d: operating %d, flows %v, ops %+v", d.Day, d.OperatingCents, d.Flows, d.Ops)
+		}
+	}
+	if last := h[len(h)-1]; last.CashCents <= h[1].CashCents {
+		t.Errorf("cash fell from %d (day 1) to %d (day %d)", h[1].CashCents, last.CashCents, last.Day)
+	}
+}
+
+// An airline that spends its cash on assets it doesn't use loses money every
+// day, slides into overdraft once its home country turns idle, and pays interest.
+func TestOverextendedAirline(t *testing.T) {
+	p := scenario(t, "overextended").Engine.State.Player()
+	h := p.History
+	if p.CashCents >= 0 {
+		t.Fatalf("cash %d after %d days", p.CashCents, len(h))
+	}
+	interest := false
+	for i, d := range h[1:] {
+		if d.OperatingCents >= 0 {
+			t.Errorf("day %d: operating %d", d.Day, d.OperatingCents)
+		}
+		if d.NetWorthCents >= h[i].NetWorthCents {
+			t.Errorf("day %d: net worth did not fall (%d → %d)", d.Day, h[i].NetWorthCents, d.NetWorthCents)
+		}
+		interest = interest || d.Flows["interest"] < 0
+	}
+	if !interest {
+		t.Error("no overdraft interest was charged")
 	}
 }
