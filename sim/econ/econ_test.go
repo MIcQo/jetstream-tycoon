@@ -178,3 +178,66 @@ func TestSchedule(t *testing.T) {
 		t.Errorf("busy all day: %v", l)
 	}
 }
+
+func TestNetWorthAndIdle(t *testing.T) {
+	c := &content.Content{Planes: []content.PlaneModel{{ID: "m", PriceCents: 1000_00}}}
+	c.Balance.Countries.PriceK = 1
+	w := &content.World{
+		Countries: []content.Country{{ISO2: "AA", Stats: content.CountryStats{PriceBase: 500_00}}, {ISO2: "BB", Stats: content.CountryStats{PriceBase: 1}}},
+		Airports:  []content.Airport{{IATA: "AAA", ISO2: "AA"}, {IATA: "BBB", ISO2: "BB"}},
+	}
+	s := state.New(1)
+	s.Airlines["P"] = &state.Airline{ID: "P", CashCents: 100_00}
+	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: "P", ModelID: "m", Level: 1, DepFactor: 0.5, Condition: 1}
+	s.Planes["pl2"] = &state.Plane{ID: "pl2", AirlineID: "A1", ModelID: "m", Level: 1, DepFactor: 1, Condition: 1}
+	s.Planes["pl3"] = &state.Plane{ID: "pl3", AirlineID: "P", ModelID: "gone"}
+	s.Countries["AA"] = &state.Country{ISO2: "AA", OwnerID: "P"}
+	s.Countries["BB"] = &state.Country{ISO2: "BB", OwnerID: "A1"}
+	s.Countries["ZZ"] = &state.Country{ISO2: "ZZ", OwnerID: "P"} // not in content
+	s.Airports["AAA"] = &state.Airport{IATA: "AAA", InvestedCents: 300_00}
+	s.Airports["BBB"] = &state.Airport{IATA: "BBB", InvestedCents: 999_00}
+	s.Loans["ln1"] = &state.Loan{ID: "ln1", AirlineID: "P", BalanceCents: 50_00}
+	s.Loans["ln2"] = &state.Loan{ID: "ln2", AirlineID: "A1", BalanceCents: 7_00}
+	// 100 + 500 (plane) + 400 (0.8 · country) + 150 (half of upgrades) − 50 (loan)
+	if got := econ.NetWorth(s, c, w, "P"); got != 1100_00 {
+		t.Errorf("net worth = %d", got)
+	}
+	if econ.NetWorth(s, c, w, "X") != 0 {
+		t.Error("unknown airline")
+	}
+
+	s.Tick = 7 * 24
+	if econ.CountryIdle(s, w, "AA", 7) {
+		t.Error("idle within the purchase grace period")
+	}
+	s.Tick = 7*24 + 1
+	if !econ.CountryIdle(s, w, "AA", 7) {
+		t.Error("not idle after the grace period with no departures")
+	}
+	s.Airports["AAA"].OwnerDepartedTick = 1
+	if econ.CountryIdle(s, w, "AA", 7) {
+		t.Error("idle with a departure exactly 7 days ago")
+	}
+	s.Airports["BBB"].OwnerDepartedTick = s.Tick // another country's airport doesn't count
+	s.Tick++
+	if !econ.CountryIdle(s, w, "AA", 7) {
+		t.Error("not idle after the window")
+	}
+	if econ.CountryIdle(s, w, "CC", 7) {
+		t.Error("an unowned country is never idle")
+	}
+	s.Countries["DD"] = &state.Country{ISO2: "DD"}
+	if econ.CountryIdle(s, w, "DD", 7) {
+		t.Error("a country without owner is never idle")
+	}
+}
+
+func TestPlaneUpkeep(t *testing.T) {
+	m := content.PlaneModel{UpkeepDayCents: 1000_00, MaxAgeDays: 100}
+	if got := econ.PlaneUpkeep(m, &state.Plane{AgeDays: 50, Condition: 0.5}); math.Abs(got-1000_00*1.5*1.5) > 1e-9 {
+		t.Errorf("upkeep = %v", got)
+	}
+	if got := econ.PlaneUpkeep(content.PlaneModel{UpkeepDayCents: 10}, &state.Plane{Condition: 1}); got != 10 {
+		t.Errorf("max age 0 = %v", got)
+	}
+}

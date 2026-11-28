@@ -37,6 +37,6 @@ func (b BuyCountry) Validate(c *Ctx) error {
 // Apply implements Command.
 func (b BuyCountry) Apply(c *Ctx) {
 	country, _ := c.Data.World.Country(b.Country)
-	c.Actor().Book(state.CatCountries, -econ.CountryPrice(country, c.Data.Content.Balance.Countries))
+	c.Actor().Book(state.CatInvest, -econ.CountryPrice(country, c.Data.Content.Balance.Countries))
 	c.State.Countries[b.Country] = &state.Country{ISO2: b.Country, OwnerID: c.Airline, PurchasedTick: c.State.Tick}
 }

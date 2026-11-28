@@ -32,7 +32,7 @@ func TestBuyAndSellPlane(t *testing.T) {
 		p.DepFactor != 1 || p.SeatsEco != m.SeatUnits || p.SeatsBiz != 0 || p.State != state.PlaneIdle || p.RouteID != "" {
 		t.Fatalf("plane = %+v", p)
 	}
-	if s.Player().CashCents != cash-m.PriceCents || s.Player().Today[state.CatPlanes] != -m.PriceCents {
+	if s.Player().CashCents != cash-m.PriceCents || s.Player().Today[state.CatInvest] != -m.PriceCents {
 		t.Errorf("cash after buying: %d", s.Player().CashCents)
 	}
 	// Worn and depreciated: sells for price · depFactor · condition.

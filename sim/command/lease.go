@@ -49,7 +49,8 @@ func (x LeaseLandingRights) Apply(c *Ctx) {
 	upfront, yearly := leaseCost(c, x.Airport)
 	ap, _ := c.Data.World.Airport(x.Airport)
 	level := econ.AirportLevel(c.State, ap)
-	c.Actor().Book(state.CatLeases, -(upfront + yearly))
+	c.Actor().Book(state.CatInvest, -upfront)
+	c.Actor().Book(state.CatLeases, -yearly)
 	c.State.LandingRights[state.LandingRightKey(c.Airline, x.Airport)] = &state.LandingRight{
 		AirlineID:        c.Airline,
 		IATA:             x.Airport,

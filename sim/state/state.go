@@ -80,6 +80,21 @@ type Airline struct {
 	Today map[string]int64 `json:"today,omitempty"`
 	// Ops counts today's departures by outcome, for reputation drift.
 	Ops Ops `json:"ops"`
+	// History holds the closed days, oldest first, at most HistoryDays.
+	History []DaySummary `json:"history,omitempty"`
+}
+
+// HistoryDays is how many closed days an airline keeps for the finance charts.
+const HistoryDays = 365
+
+// DaySummary is one closed day of an airline's finances.
+type DaySummary struct {
+	Day            int64            `json:"day"`
+	Flows          map[string]int64 `json:"flows"`          // by ledger category
+	OperatingCents int64            `json:"operatingCents"` // every flow except CatInvest
+	CashCents      int64            `json:"cashCents"`      // at the end of the day
+	NetWorthCents  int64            `json:"netWorthCents"`  // at the end of the day
+	Ops            Ops              `json:"ops"`
 }
 
 // Ops counts an airline's departures in a day.
@@ -99,12 +114,16 @@ const (
 	StatusBankrupt    = "bankrupt"
 )
 
-// Ledger categories for Airline.Today and the finance charts.
+// Ledger categories for Airline.Today and the finance charts. CatInvest holds
+// purchases and sales of assets; every other category is operating, and their
+// sum is the day's operating profit.
 const (
-	CatCountries = "countries" // country purchases and upkeep
-	CatAirports  = "airports"  // airport activation, upgrades and upkeep
-	CatLeases    = "leases"    // landing-rights upfront fees and yearly leases
-	CatPlanes    = "planes"    // plane purchases, sales and upkeep
+	CatInvest    = "invest"    // buying countries, planes and landing rights; opening and upgrading airports; selling planes
+	CatCountries = "countries" // country upkeep
+	CatAirports  = "airports"  // airport upkeep
+	CatLeases    = "leases"    // yearly landing-rights leases
+	CatPlanes    = "planes"    // plane upkeep
+	CatInterest  = "interest"  // overdraft interest
 	CatTickets   = "tickets"   // ticket revenue
 	CatFuel      = "fuel"      // fuel for flights
 	CatFees      = "fees"      // airport fees paid

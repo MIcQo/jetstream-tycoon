@@ -145,7 +145,7 @@ func TestSessionSnapshotAndDelta(t *testing.T) {
 		t.Fatalf("snapshot = %v", full.Changed)
 	}
 	must(t)(s.Advance(24))
-	if d := unpack(t)(s.Delta()); d.Full || d.Tick != 24 || len(d.Changed["airlines"]) != 1 || len(d.Changed["planes"]) != 0 {
+	if d := unpack(t)(s.Delta()); d.Full || d.Tick != 24 || len(d.Changed["airlines"]) != 1 || len(d.Changed["planes"]) != 1 || len(d.Changed["countries"]) != 0 {
 		t.Errorf("delta after a day = %+v", d)
 	}
 	// A new game resets the baseline, so the next delta is full.

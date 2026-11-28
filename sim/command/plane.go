@@ -46,7 +46,7 @@ func (x BuyPlane) Validate(c *Ctx) error {
 // Apply implements Command.
 func (x BuyPlane) Apply(c *Ctx) {
 	m, _ := c.Data.Content.Plane(x.Model)
-	c.Actor().Book(state.CatPlanes, -m.PriceCents)
+	c.Actor().Book(state.CatInvest, -m.PriceCents)
 	id := c.State.NewID("pl")
 	c.State.Planes[id] = &state.Plane{
 		ID: id, AirlineID: c.Airline, ModelID: m.ID, Level: 1,
@@ -89,7 +89,7 @@ func (x SellPlane) Apply(c *Ctx) {
 	p := c.State.Planes[x.Plane]
 	m, _ := c.Data.Content.Plane(p.ModelID)
 	detach(c.State, p)
-	c.Actor().Book(state.CatPlanes, econ.PlaneResale(m, p))
+	c.Actor().Book(state.CatInvest, econ.PlaneResale(m, p))
 	delete(c.State.Planes, x.Plane)
 }
 

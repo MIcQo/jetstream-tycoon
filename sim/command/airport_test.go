@@ -39,7 +39,7 @@ func TestActivateAndUpgradeAirport(t *testing.T) {
 	if ap.Level != 5 || ap.InvestedCents != levels[3].UpgradeCostCents+levels[4].UpgradeCostCents || s.Player().CashCents != cash {
 		t.Errorf("after upgrades: %+v cash %d want %d", ap, s.Player().CashCents, cash)
 	}
-	if s.Player().Today[state.CatAirports] != cash-1_000_000_000_00 {
+	if s.Player().Today[state.CatInvest] != cash-1_000_000_000_00 {
 		t.Errorf("ledger = %v", s.Player().Today)
 	}
 	if err := run(s, b, state.PlayerID, command.UpgradeAirport{Airport: "BOD"}); !errors.Is(err, command.ErrMaxAirportLevel) {

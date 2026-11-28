@@ -31,7 +31,8 @@ func TestNewGameAndAdvance(t *testing.T) {
 	}
 
 	r := decode[bridge.AdvanceResult](t, must(t)(s.Advance(24)))
-	if r.View.Tick != 24 || r.View.Day != 1 || r.View.CashCents <= v.CashCents {
+	// Day 1 starts with the starter plane's and the hub's upkeep.
+	if r.View.Tick != 24 || r.View.Day != 1 || r.View.CashCents >= v.CashCents {
 		t.Fatalf("after 24 ticks: %+v", r.View)
 	}
 	if len(r.Notifications) != 1 || r.Notifications[0].Key != "notifications.day.started" {

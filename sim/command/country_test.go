@@ -25,7 +25,7 @@ func TestBuyCountry(t *testing.T) {
 	if got := s.Countries["FR"]; got == nil || got.OwnerID != state.PlayerID || got.PurchasedTick != 30 {
 		t.Fatalf("country = %+v", got)
 	}
-	if p := s.Player(); p.CashCents != before-price || p.Today[state.CatCountries] != -price {
+	if p := s.Player(); p.CashCents != before-price || p.Today[state.CatInvest] != -price {
 		t.Errorf("cash %d (want %d), ledger %v", p.CashCents, before-price, p.Today)
 	}
 	// Exclusive: nobody can buy an owned country, not even its owner again.

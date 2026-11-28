@@ -104,3 +104,70 @@ func PlaneResale(m content.PlaneModel, p *state.Plane) int64 {
 	bonus := 1 + float64(0.1*float64(p.Level-1))
 	return detmath.RoundCents(float64(float64(float64(float64(m.PriceCents)*bonus)*p.DepFactor) * p.Condition))
 }
+
+// NetWorth is cash + resale value of planes + 0.8 · price of owned countries +
+// 0.5 · upgrade spending at airports in owned countries − loan balances
+// (TECH_DESIGN §7.0).
+func NetWorth(s *state.State, c *content.Content, w *content.World, airline state.AirlineID) int64 {
+	a, ok := s.Airlines[airline]
+	if !ok {
+		return 0
+	}
+	total := a.CashCents
+	for _, id := range state.SortedKeys(s.Planes) {
+		if p := s.Planes[id]; p.AirlineID == airline {
+			if m, ok := c.Plane(p.ModelID); ok {
+				total += PlaneResale(m, p)
+			}
+		}
+	}
+	for _, iso := range state.SortedKeys(s.Countries) {
+		if s.Countries[iso].OwnerID != airline {
+			continue
+		}
+		if country, ok := w.Country(iso); ok {
+			total += detmath.RoundCents(float64(CountryPrice(country, c.Balance.Countries)) * 0.8)
+		}
+	}
+	for _, iata := range state.SortedKeys(s.Airports) {
+		ap := s.Airports[iata]
+		if info, ok := w.Airport(iata); ok && CountryOwner(s, info.ISO2) == airline {
+			total += ap.InvestedCents / 2
+		}
+	}
+	for _, id := range state.SortedKeys(s.Loans) {
+		if l := s.Loans[id]; l.AirlineID == airline {
+			total -= l.BalanceCents
+		}
+	}
+	return total
+}
+
+// PlaneUpkeep is a plane's daily maintenance:
+// upkeepDay · (1 + age/maxAge) · (2 − condition) (TECH_DESIGN §7.0).
+func PlaneUpkeep(m content.PlaneModel, p *state.Plane) float64 {
+	age := float64(p.AgeDays) / float64(max(1, m.MaxAgeDays))
+	return float64(float64(float64(m.UpkeepDayCents)*float64(1+age)) * float64(2-p.Condition))
+}
+
+// CountryIdle reports whether an owned country is idle: bought more than
+// activeServiceDays ago and with no departure of its owner from any of its
+// airports in that time. Only idle countries cost upkeep (TECH_DESIGN §7.0:
+// "owning idle countries costs money").
+func CountryIdle(s *state.State, w *content.World, iso string, activeDays int) bool {
+	c, ok := s.Countries[iso]
+	if !ok || c.OwnerID == "" {
+		return false
+	}
+	window := int64(activeDays * state.TicksPerDay)
+	if s.Tick-c.PurchasedTick <= window {
+		return false
+	}
+	for _, iata := range state.SortedKeys(s.Airports) {
+		ap := s.Airports[iata]
+		if info, ok := w.Airport(iata); ok && info.ISO2 == iso && ap.OwnerDepartedTick > 0 && s.Tick-ap.OwnerDepartedTick <= window {
+			return false
+		}
+	}
+	return true
+}

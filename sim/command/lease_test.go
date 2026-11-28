@@ -28,7 +28,7 @@ func TestLeaseLandingRights(t *testing.T) {
 	if lr == nil || lr.YearlyLeaseCents != yearly || lr.ExpiresTick != 100+state.TicksPerYear || lr.DeparturesCap != b.Content.AirportLevels[2].LeasedDeparturesCap {
 		t.Fatalf("lease = %+v", lr)
 	}
-	if got := s.Player().CashCents; got != cash-upfront-yearly || s.Player().Today[state.CatLeases] != -(upfront+yearly) {
+	if got := s.Player().CashCents; got != cash-upfront-yearly || s.Player().Today[state.CatInvest] != -upfront || s.Player().Today[state.CatLeases] != -yearly {
 		t.Errorf("cash %d, want %d", got, cash-upfront-yearly)
 	}
 	if !econ.HasAccess(s, state.PlayerID, cdg) || econ.HasAccess(s, "A1", cdg) {

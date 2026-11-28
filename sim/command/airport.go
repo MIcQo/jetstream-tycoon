@@ -56,7 +56,7 @@ func (x ActivateAirport) Validate(c *Ctx) error {
 func (x ActivateAirport) Apply(c *Ctx) {
 	ap, _ := c.Data.World.Airport(x.Airport)
 	level := econ.AirportLevel(c.State, ap)
-	c.Actor().Book(state.CatAirports, -econ.Level(&c.Data.Content, level).ActivateCostCents)
+	c.Actor().Book(state.CatInvest, -econ.Level(&c.Data.Content, level).ActivateCostCents)
 	st := airportState(c.State, ap)
 	st.Level, st.Active = level, true
 }
@@ -92,7 +92,7 @@ func (x UpgradeAirport) Apply(c *Ctx) {
 	ap, _ := c.Data.World.Airport(x.Airport)
 	st := airportState(c.State, ap)
 	cost := econ.Level(&c.Data.Content, econ.AirportLevel(c.State, ap)+1).UpgradeCostCents
-	c.Actor().Book(state.CatAirports, -cost)
+	c.Actor().Book(state.CatInvest, -cost)
 	st.Level++
 	st.InvestedCents += cost
 }
