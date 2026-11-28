@@ -5,6 +5,7 @@
   "steps": [
     { "atTick": 0, "command": { "type": "setSpeed", "speed": 4 } },
     { "atTick": 1, "saveReload": true },
+    { "atTick": 2, "command": { "type": "buyPlane", "model": "skylark_50" } },
     { "atTick": 337, "saveReload": true },
     { "atTick": 360, "command": { "type": "setSpeed", "speed": 0 } },
     { "atTick": 361, "saveReload": true },

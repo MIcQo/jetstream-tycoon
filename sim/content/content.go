@@ -75,3 +75,13 @@ type Holiday struct {
 	Tourism   float64  `json:"tourism"`
 	Business  float64  `json:"business"`
 }
+
+// Plane returns the plane model with the ID.
+func (c *Content) Plane(id string) (PlaneModel, bool) {
+	for _, p := range c.Planes {
+		if p.ID == id {
+			return p, true
+		}
+	}
+	return PlaneModel{}, false
+}

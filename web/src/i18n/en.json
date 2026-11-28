@@ -46,5 +46,14 @@
   "errors.cmd.already_leased": "You already hold landing rights there.",
   "errors.cmd.no_landing_rights": "You hold no landing rights there.",
   "notifications.lease.renewed": "Landing rights at {airport} renewed for another year ({costCents}).",
-  "notifications.lease.expired": "Landing rights at {airport} expired: the yearly lease of {costCents} couldn't be paid."
+  "notifications.lease.expired": "Landing rights at {airport} expired: the yearly lease of {costCents} couldn't be paid.",
+  "errors.cmd.unknown_model": "That plane model doesn't exist.",
+  "errors.cmd.unknown_plane": "You don't have that plane.",
+  "errors.cmd.plane_busy": "That plane is busy: wait until it is idle.",
+  "errors.cmd.plane_unassigned": "That plane isn't on a route.",
+  "errors.cmd.unknown_route": "You don't operate that route.",
+  "errors.cmd.out_of_range": "The route is longer than the plane's range.",
+  "errors.cmd.airport_too_small": "An airport on this route is too small for that plane.",
+  "errors.cmd.runway_too_short": "A runway on this route is too short for that plane.",
+  "errors.cmd.already_on_route": "That plane is already on this route."
 }

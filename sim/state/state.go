@@ -94,6 +94,7 @@ const (
 	CatCountries = "countries" // country purchases and upkeep
 	CatAirports  = "airports"  // airport activation, upgrades and upkeep
 	CatLeases    = "leases"    // landing-rights upfront fees and yearly leases
+	CatPlanes    = "planes"    // plane purchases, sales and upkeep
 )
 
 // TicksPerYear is the length of a lease year (365 game days).
@@ -175,6 +176,7 @@ type Route struct {
 	PriceBizCents int64     `json:"priceBizCents"`
 	PlaneIDs      []ID      `json:"planeIds"` // sorted
 	OpenedTick    int64     `json:"openedTick"`
+	Km            int       `json:"km"` // great-circle distance, set when the route opens
 }
 
 // Market is the competition on one airport pair.

@@ -91,3 +91,16 @@ func HasAccess(s *state.State, airline state.AirlineID, a content.Airport) bool 
 	lr, ok := s.LandingRights[state.LandingRightKey(airline, a.IATA)]
 	return ok && s.Tick < lr.ExpiresTick
 }
+
+// RouteKm is the great-circle distance between two airports in whole km.
+func RouteKm(a, b content.Airport) int {
+	return int(detmath.GreatCircleKm(a.Lat, a.Lon, b.Lat, b.Lon) + 0.5)
+}
+
+// PlaneResale is what a plane sells for (TECH_DESIGN §7.0):
+// price · (1 + 0.1·(level − 1)) · depFactor · condition. A level-1 plane counts
+// no upgrade bonus, so a new plane never sells above its price.
+func PlaneResale(m content.PlaneModel, p *state.Plane) int64 {
+	bonus := 1 + float64(0.1*float64(p.Level-1))
+	return detmath.RoundCents(float64(float64(float64(float64(m.PriceCents)*bonus)*p.DepFactor) * p.Condition))
+}
