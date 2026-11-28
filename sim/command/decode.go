@@ -13,8 +13,10 @@ var ErrMalformed = newError("errors.cmd.malformed")
 
 // decoders maps each stable wire type name to its decoder. Never rename a key.
 var decoders = map[string]func([]byte) (Command, error){
-	"setSpeed":   decodeAs[SetSpeed],
-	"buyCountry": decodeAs[BuyCountry],
+	"setSpeed":        decodeAs[SetSpeed],
+	"buyCountry":      decodeAs[BuyCountry],
+	"activateAirport": decodeAs[ActivateAirport],
+	"upgradeAirport":  decodeAs[UpgradeAirport],
 }
 
 func decodeAs[T Command](data []byte) (Command, error) {

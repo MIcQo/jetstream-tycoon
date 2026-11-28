@@ -92,6 +92,7 @@ const (
 // Ledger categories for Airline.Today and the finance charts.
 const (
 	CatCountries = "countries" // country purchases and upkeep
+	CatAirports  = "airports"  // airport activation, upgrades and upkeep
 )
 
 // Book changes the airline's cash by cents (negative for a cost) and records it
@@ -116,6 +117,12 @@ type Country struct {
 type Airport struct {
 	IATA  string `json:"iata"`
 	Level int    `json:"level"`
+	// Active means the country owner has opened the airport for operations
+	// (M3.3); an active airport costs upkeep. Lessees need landing rights instead.
+	Active bool `json:"active,omitempty"`
+	// InvestedCents is what owners have spent on upgrades here; half of it counts
+	// toward the owner's net worth.
+	InvestedCents int64 `json:"investedCents,omitempty"`
 }
 
 // LandingRight lets a non-owner fly from an airport.

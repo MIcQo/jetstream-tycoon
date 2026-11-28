@@ -36,5 +36,10 @@
   "errors.cmd.not_player_action": "Only the player can do that.",
   "errors.cmd.country_owned": "That country already has an owner. Make a buyout offer instead.",
   "errors.cmd.malformed": "That action could not be understood.",
-  "errors.cmd.unknown_type": "That action isn't supported by this version of the game."
+  "errors.cmd.unknown_type": "That action isn't supported by this version of the game.",
+  "errors.cmd.unknown_airport": "That airport doesn't exist.",
+  "errors.cmd.not_country_owner": "You need to own the country first.",
+  "errors.cmd.airport_active": "That airport is already open.",
+  "errors.cmd.airport_inactive": "Open the airport first.",
+  "errors.cmd.max_airport_level": "That airport is already at the highest level."
 }

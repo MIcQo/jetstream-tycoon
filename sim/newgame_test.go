@@ -37,8 +37,8 @@ func testBundle() *bundle.Bundle {
 	}
 	b.World.Cities = []content.City{{ID: "big_city", Pop: 5_000_000}, {ID: "small_city", Pop: 100_000}, {ID: "sml_city", Pop: 200_000}}
 	b.World.Airports = []content.Airport{
+		{IATA: "BAA", ISO2: "BIG", CityID: "big_city", RunwayFt: 9_000, BaseLevel: 3},
 		{IATA: "BBB", ISO2: "BIG", CityID: "small_city", RunwayFt: 12_000},
-		{IATA: "BAA", ISO2: "BIG", CityID: "big_city", RunwayFt: 9_000},
 		{IATA: "SSS", ISO2: "SML", CityID: "sml_city", RunwayFt: 8_000},
 		{IATA: "ZZZ", ISO2: "ZRO", CityID: "sml_city", RunwayFt: 8_000},
 	}
@@ -61,6 +61,9 @@ func TestNewGameSetup(t *testing.T) {
 		t.Fatalf("player = %+v", p)
 	}
 	// The hub serves the biggest city, even though BBB has the longer runway.
+	if ap := s.Airports["BAA"]; ap == nil || !ap.Active || ap.Level != 3 || len(s.Airports) != 1 {
+		t.Errorf("hub airport state = %+v (%d airports)", ap, len(s.Airports))
+	}
 	if len(p.Hubs) != 1 || p.Hubs[0] != "BAA" {
 		t.Errorf("hubs = %v, want [BAA]", p.Hubs)
 	}
@@ -120,13 +123,13 @@ func TestStartCash(t *testing.T) {
 
 func TestMainAirportTieBreaks(t *testing.T) {
 	b := testBundle()
-	// Same city population: the longer runway wins.
-	b.World.Airports[0].CityID = "big_city"
+	// Same city population: the longer runway wins (Airports[1] is BBB).
+	b.World.Airports[1].CityID = "big_city"
 	if e, _ := sim.NewGame(params("BIG"), b); e.State.Player().Hubs[0] != "BBB" {
 		t.Errorf("runway tie-break: hub %v", e.State.Player().Hubs)
 	}
 	// Same population and runway: the lowest IATA code wins.
-	b.World.Airports[0].RunwayFt = 9_000
+	b.World.Airports[1].RunwayFt = 9_000
 	if e, _ := sim.NewGame(params("BIG"), b); e.State.Player().Hubs[0] != "BAA" {
 		t.Errorf("IATA tie-break: hub %v", e.State.Player().Hubs)
 	}

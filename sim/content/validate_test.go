@@ -31,7 +31,7 @@ func valid() content.Content {
 		levels[i] = content.AirportLevel{
 			Level: i + 1, PaxPerDay: 1000 * (i + 1), RouteSlots: 2 * (i + 1), MaxPlaneTier: i + 1,
 			UpgradeCostCents: int64(i) * 1_000_000_00, UpkeepDayCents: 100, FeePerPaxCents: 100,
-			FeePerLandingCents: 100, LeasedDeparturesCap: 2,
+			FeePerLandingCents: 100, LeasedDeparturesCap: 2, ActivateCostCents: 1_000_00,
 		}
 	}
 	plane := func(id string, tier int) content.PlaneModel {

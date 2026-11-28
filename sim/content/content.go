@@ -47,7 +47,8 @@ type AirportLevel struct {
 	PaxPerDay           int   `json:"paxPerDay"`
 	RouteSlots          int   `json:"routeSlots"`
 	MaxPlaneTier        int   `json:"maxPlaneTier"`
-	UpgradeCostCents    int64 `json:"upgradeCostCents"` // to reach this level from the one below
+	UpgradeCostCents    int64 `json:"upgradeCostCents"`  // to reach this level from the one below
+	ActivateCostCents   int64 `json:"activateCostCents"` // the owner's cost to open an airport at this level
 	UpkeepDayCents      int64 `json:"upkeepDayCents"`
 	FeePerPaxCents      int64 `json:"feePerPaxCents"`
 	FeePerLandingCents  int64 `json:"feePerLandingCents"`

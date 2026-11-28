@@ -189,6 +189,7 @@ type Airline struct {
 - **Money** moves only through `Airline.Book(category, cents)`, which updates cash and today's ledger (`Airline.Today`, by category). The Economy system closes the ledger into the daily history (M3.8).
 - **Formulas** shared by commands and systems live in `sim/econ`, so a price the UI shows is exactly the price charged.
 - **Countries** (M3.1): `buyCountry{country}` buys an unowned country at `econ.CountryPrice`. Ownership is exclusive; owned countries change hands only through buyout offers (M8.5).
+- **Airports** (M3.3): the country owner opens an airport with `activateAirport{airport}` (a one-off `activateCostCents` for its current level, from `airport_levels.yaml`). Only active airports cost daily upkeep, and the owner's flights need an active airport; other airlines use landing rights. `upgradeAirport{airport}` raises an active airport by one level (cost = the next level's `upgradeCostCents`, up to level 5). Upgrade spending is kept in `Airport.InvestedCents` for net worth. The home hub starts active at its base level. The level sets passengers/day, route slots and the largest plane tier (`econ.AirportLevel`, `econ.Level`).
 
 **Airport levels and access**:
 - Every airport has a real-world `baseLevel` from datagen: OurAirports `large_airport` = 3, `medium_airport` = 2.

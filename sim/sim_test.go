@@ -11,7 +11,7 @@ import (
 
 // expectedGoldenHash is the state hash after the scripted game below. Update it
 // only for intentional behaviour changes, and say why in the PR (ADR-0006).
-const expectedGoldenHash = "017020e08678b1c79c0950631e7891183bf23e8cc1e92e7fd21ecdd596f02aa0"
+const expectedGoldenHash = "1aceaded9b53aa0b38f5c7b5011a43f634180810cdc6ad3b5919ba821d450d4c"
 
 func realBundle(t testing.TB) *bundle.Bundle {
 	t.Helper()

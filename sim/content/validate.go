@@ -136,6 +136,7 @@ func (v *checker) airportLevels(levels []AirportLevel) {
 		v.integer(path+".upkeepDayCents", l.UpkeepDayCents, 0, 100_000_000_00)
 		v.integer(path+".feePerPaxCents", l.FeePerPaxCents, 0, 1_000_00)
 		v.integer(path+".feePerLandingCents", l.FeePerLandingCents, 0, 100_000_00)
+		v.integer(path+".activateCostCents", l.ActivateCostCents, 1, 100_000_000_000_00)
 		if i == 0 {
 			v.integer(path+".upgradeCostCents", l.UpgradeCostCents, 0, 0)
 			continue

@@ -8,6 +8,8 @@
   },
   "days": 90,
   "steps": [
-    { "atTick": 30, "command": { "type": "buyCountry", "country": "MS" } }
+    { "atTick": 30, "command": { "type": "buyCountry", "country": "MS" } },
+    { "atTick": 31, "command": { "type": "activateAirport", "airport": "BOS" } },
+    { "atTick": 50, "command": { "type": "upgradeAirport", "airport": "BOS" } }
   ]
 }
