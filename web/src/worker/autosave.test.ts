@@ -12,6 +12,7 @@ function sim(loadFails = false) {
   const loads: number[] = [];
   let saves = 0;
   const bridge: SimBridge = {
+    homeOptions: () => [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }],
     newGame: () => (view = { tick: 0, day: 0, speed: 1, cashCents: 0 }),
     advance: (ticks) => {
       const tick = view.tick + ticks;

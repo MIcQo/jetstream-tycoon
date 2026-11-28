@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/MIcQo/jetstream-tycoon/sim"
 	"github.com/MIcQo/jetstream-tycoon/sim/bridge"
 	"github.com/MIcQo/jetstream-tycoon/sim/save"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
@@ -192,5 +193,19 @@ func TestSaveAndLoad(t *testing.T) {
 	empty, _ := save.Encode(state.New(1), "c")
 	if _, err := other.Load(empty); err == nil || !strings.Contains(err.Error(), "no player") {
 		t.Errorf("save without player: %v", err)
+	}
+}
+
+func TestHomeOptions(t *testing.T) {
+	var s bridge.Session
+	opts := decode[[]sim.HomeOption](t, must(t)(s.HomeOptions()))
+	var gb *sim.HomeOption
+	for i := range opts {
+		if opts[i].ISO2 == "GB" {
+			gb = &opts[i]
+		}
+	}
+	if len(opts) < 200 || gb == nil || gb.Hub == "" || !strings.HasPrefix(gb.HubCityKey, "city.") || gb.NameKey != "country.gb.name" || gb.StartCashCents <= 0 {
+		t.Fatalf("%d options, GB = %+v", len(opts), gb)
 	}
 }

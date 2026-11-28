@@ -85,6 +85,16 @@ func (s *Session) ReportNonFinite(context string, x float64) {
 	s.reports = append(s.reports, Report{Kind: "nonFinite", Context: context, Detail: fmt.Sprint(x), Tick: tick})
 }
 
+// HomeOptions lists the countries a new game can start in, with their hub and
+// starting cash (sim.HomeOption), as JSON. It needs no running game.
+func (s *Session) HomeOptions() (string, error) {
+	b, err := bundle.Load()
+	if err != nil {
+		return "", err
+	}
+	return marshal(sim.HomeOptions(&b))
+}
+
 // NewGame starts a new game from sim.NewGameParams JSON
 // (`{"seed", "airlineName", "homeCountry", "difficulty"}`) and returns the initial
 // view. Invalid choices fail with an i18n error key (e.g. errors.newgame.home_country).

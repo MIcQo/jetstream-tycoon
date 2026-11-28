@@ -10,6 +10,7 @@ export class SaveSession {
   private current: { saveId: string; revision: number } | undefined;
   private candidates: SaveMeta[] = [];
   private loading: { meta: SaveMeta; topRevision: number } | undefined;
+  private pendingNew: string | undefined;
   private topRevision = 0;
   private queue: Promise<void> = Promise.resolve();
   private device: Promise<string> | undefined;
@@ -48,20 +49,27 @@ export class SaveSession {
     return undefined;
   }
 
-  /** The Worker loaded the requested copy. New revisions go above every kept one. */
-  loaded(): void {
-    if (this.loading !== undefined) {
-      this.current = { saveId: this.loading.meta.saveId, revision: this.loading.topRevision };
-    }
-    this.loading = undefined;
-    this.candidates = [];
-  }
-
-  /** A new game gets a new save ID; older saves are kept. */
+  /** A new game is being requested; it gets a new save ID once it starts. */
   startNew(): void {
     this.loading = undefined;
     this.candidates = [];
-    this.current = { saveId: uuidv7(this.now()), revision: 0 };
+    this.pendingNew = uuidv7(this.now());
+  }
+
+  /**
+   * The Worker sent `init`: the requested load or new game is now running. Until
+   * then saves keep going to the previous game, which keeps running if the
+   * request fails. After a load, new revisions go above every kept one.
+   */
+  onInit(): void {
+    if (this.loading !== undefined) {
+      this.current = { saveId: this.loading.meta.saveId, revision: this.loading.topRevision };
+    } else if (this.pendingNew !== undefined) {
+      this.current = { saveId: this.pendingNew, revision: 0 };
+    }
+    this.loading = undefined;
+    this.pendingNew = undefined;
+    this.candidates = [];
   }
 
   /** Writes a save as the next revision. Writes run one at a time, in order. */

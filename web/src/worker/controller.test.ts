@@ -18,6 +18,7 @@ function fakeBridge(commandResult: CommandResult = { ok: true }) {
   const commands: unknown[] = [];
   let view: SimView = { tick: 0, day: 0, speed: 1, cashCents: 0 };
   const bridge: SimBridge = {
+    homeOptions: () => [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }],
     newGame: (params) => {
       view = { ...view, cashCents: params.seed };
       return view;
@@ -99,6 +100,13 @@ describe("createController", () => {
       expect(p.transfer).toEqual(["buf" in p.msg ? p.msg.buf.buffer : undefined]);
     }
     expect(posted.map((p) => ("seq" in p.msg ? p.msg.seq : -1))).toEqual([1, 2, 3]);
+  });
+
+  it("answers homeOptions before a game is running", () => {
+    const { bridge } = fakeBridge();
+    const posted: FromWorker[] = [];
+    createController(bridge, (m) => posted.push(m)).handle({ kind: "homeOptions" });
+    expect(posted).toEqual([{ kind: "homeOptions", options: [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }] }]);
   });
 
   it("rejects a resync before the game starts", () => {

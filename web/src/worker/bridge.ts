@@ -1,7 +1,8 @@
-import type { NewGameParams, SimNotification, SimReport, SimView } from "./protocol";
+import type { HomeOption, NewGameParams, SimNotification, SimReport, SimView } from "./protocol";
 
 /** The JSON string API that sim.wasm registers as `globalThis.jetstreamSim` (M0.6). */
 export interface RawSimApi {
+  homeOptions(): string;
   newGame(requestJson: string): string;
   advance(ticks: number): string;
   command(commandJson: string): string;
@@ -28,6 +29,7 @@ export interface CommandResult {
 
 /** Typed simulation API used by the Worker controller. */
 export interface SimBridge {
+  homeOptions(): HomeOption[];
   newGame(params: NewGameParams): SimView;
   advance(ticks: number): AdvanceResult;
   command(cmd: { type: string } & Record<string, unknown>): CommandResult;
@@ -62,6 +64,7 @@ function bytes(name: string, out: Uint8Array | string): Uint8Array {
 /** Wraps the raw JSON API with parsing and typing. */
 export function jsonBridge(raw: RawSimApi): SimBridge {
   return {
+    homeOptions: () => parse<HomeOption[]>(raw.homeOptions()),
     newGame: (params) => parse<SimView>(raw.newGame(JSON.stringify(params))),
     advance: (ticks) => {
       const res = parse<Partial<AdvanceResult> & { view: SimView }>(raw.advance(ticks));

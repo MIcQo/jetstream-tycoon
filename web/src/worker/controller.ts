@@ -107,6 +107,10 @@ export function createController(
 
   const controller: Controller = {
     handle(msg) {
+      if (msg.kind === "homeOptions") {
+        post({ kind: "homeOptions", options: bridge.homeOptions() });
+        return;
+      }
       if (msg.kind === "start") {
         seed = msg.seed;
         view = bridge.newGame({

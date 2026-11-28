@@ -102,8 +102,9 @@ type System interface {
 - **Commands and queries are JSON strings.** They are small, rare and easy to debug.
 - **State traffic is MessagePack bytes.** Go copies the bytes into a JS `Uint8Array` with `js.CopyBytesToJS`, and the Worker **transfers** its `ArrayBuffer` to the UI thread without copying.
 ```
-sim.newGame(json{airlineName, homeCountry, difficulty, seed}) → Uint8Array   // gzip(MessagePack) snapshot
-sim.load(Uint8Array snapshot) → json{ok, error?}                              // on success, the next update is kind "init"
+sim.homeOptions() → json[{iso2, nameKey, hub, hubCityKey, startCashCents}]   // new-game screen; no game needed
+sim.newGame(json{airlineName, homeCountry, difficulty, seed}) → json{view}
+sim.load(Uint8Array save) → json{view} | json{error}                          // the Worker then sends "init", or "loadFailed"
 sim.save() → Uint8Array                                                       // gzip(MessagePack) snapshot → SaveStore
 sim.command(json{type, ...}) → json{ok, errorKey?}
 sim.snapshot() → Uint8Array                                                   // MessagePack full state view; resets the delta baseline
@@ -179,6 +180,7 @@ type Airline struct {
 - Entity IDs come from a sequential counter (`State.NewID("pl")` → `pl1`, `pl2`, …), so the same commands always produce the same IDs.
 - `Airports` holds only airports whose state differs from content; an absent airport runs at its base level. `Countries` holds only owned countries.
 - `state.SortedKeys` is the one way to walk a map in game logic.
+- **New-game screen** (`web/src/ui/NewGame.tsx`): shown when there is no save, when every copy fails to load, or from the HUD. The player enters an airline name (checked with the same 1–40 character rule) and picks a home country and difficulty; the seed is random. Countries come from `sim.homeOptions()`, which lists each country with an airport, its hub and starting cash, so the screen shows exactly what `NewGame` will give. Names are i18n keys in the `world` namespace (`content/i18n/world`), and the list is sorted by the localized name. The default country is the browser language's region, then GB. A new game gets its save ID only once the Worker confirms it with `init`, so a rejected request never redirects the running game's autosaves.
 - A new game (`sim.NewGame`) validates the airline name (1–40 characters), the home country (it must have an airport) and the difficulty. It then gives the player the home country, its **main airport as hub** (largest city served, then longest runway), one starter plane (the cheapest lowest-tier model), and `StartCash` from §7.0.
 
 **Airport levels and access**:

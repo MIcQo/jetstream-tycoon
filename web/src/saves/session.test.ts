@@ -29,6 +29,7 @@ describe("SaveSession", () => {
     expect(await store.list()).toEqual([]);
 
     s.startNew();
+    s.onInit();
     const writes = [1, 2, 3, 4].map((r) => s.persist(view(r * 24), new Uint8Array([r])));
     await Promise.all(writes);
     const [latest] = await store.list();
@@ -41,6 +42,7 @@ describe("SaveSession", () => {
     const store = createRollingSaveStore(memoryBlobs());
     const first = new SaveSession(store, clock());
     first.startNew();
+    first.onInit();
     for (let r = 1; r <= 3; r++) await first.persist(view(r), new Uint8Array([r]));
 
     const s = new SaveSession(store, clock());
@@ -49,7 +51,7 @@ describe("SaveSession", () => {
     expect(s.isLoading).toBe(true);
     // Revision 3 is corrupt: the Worker says loadFailed, so try revision 2.
     expect(await s.nextLoad()).toEqual(new Uint8Array([2]));
-    s.loaded();
+    s.onInit();
     expect(s.isLoading).toBe(false);
     await s.persist(view(9), new Uint8Array([9]));
     const [latest] = await store.list();
@@ -63,6 +65,7 @@ describe("SaveSession", () => {
 
     const w = new SaveSession(store, clock());
     w.startNew();
+    w.onInit();
     await w.persist(view(1), new Uint8Array([1]));
     const s = new SaveSession(store, clock());
     await s.firstLoad();
@@ -74,6 +77,7 @@ describe("SaveSession", () => {
     const inner = createRollingSaveStore(memoryBlobs());
     const w = new SaveSession(inner, clock());
     w.startNew();
+    w.onInit();
     await w.persist(view(1), new Uint8Array([1]));
     await w.persist(view(2), new Uint8Array([2]));
     const store: SaveStore = { ...inner, read: async (id, rev) => (rev === 2 ? undefined : inner.read(id, rev)) };
@@ -84,8 +88,10 @@ describe("SaveSession", () => {
     const store = createRollingSaveStore(memoryBlobs());
     const s = new SaveSession(store, clock());
     s.startNew();
+    s.onInit();
     await s.persist(view(1), new Uint8Array([1]));
     s.startNew();
+    s.onInit();
     await s.persist(view(2), new Uint8Array([2]));
     const list = await store.list();
     expect(list).toHaveLength(2);
@@ -107,8 +113,26 @@ describe("SaveSession", () => {
     };
     const s = new SaveSession(store, clock());
     s.startNew();
+    s.onInit();
     await expect(s.persist(view(1), new Uint8Array([1]))).rejects.toThrow("quota");
     await s.persist(view(2), new Uint8Array([2]));
     expect((await inner.list())[0]?.revision).toBe(2);
+  });
+
+  it("keeps saving to the running game until a new game has started", async () => {
+    const store = createRollingSaveStore(memoryBlobs());
+    const s = new SaveSession(store, clock());
+    s.startNew();
+    s.onInit();
+    await s.persist(view(1), new Uint8Array([1]));
+    s.startNew(); // e.g. rejected by validation: no init follows
+    await s.persist(view(2), new Uint8Array([2]));
+    expect((await store.list()).map((m) => m.revision)).toEqual([2]);
+    s.onInit();
+    await s.persist(view(0), new Uint8Array([0]));
+    expect((await store.list()).map((m) => m.revision)).toEqual([1, 2]);
+    s.onInit(); // a resync init changes nothing
+    await s.persist(view(3), new Uint8Array([3]));
+    expect((await store.list()).map((m) => m.revision)).toEqual([2, 2]);
   });
 });

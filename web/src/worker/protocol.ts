@@ -51,8 +51,21 @@ export interface NewGameParams {
   difficulty: Difficulty;
 }
 
+/** A country a new game can start in (sim.HomeOption). */
+export interface HomeOption {
+  iso2: string;
+  /** i18n key of the country name, in the `world` namespace. */
+  nameKey: string;
+  hub: string; // IATA
+  /** i18n key of the hub's city name, in the `world` namespace. */
+  hubCityKey: string;
+  startCashCents: number;
+}
+
 export type ToWorker =
   | ({ kind: "start" } & NewGameParams)
+  /** Countries for the new-game screen; works before a game is running. */
+  | { kind: "homeOptions" }
   | { kind: "setSpeed"; speed: Speed }
   /** The UI saw a sequence gap and needs a fresh full snapshot. */
   | { kind: "resync" }
@@ -69,4 +82,5 @@ export type FromWorker =
   | { kind: "save"; view: SimView; buf: Uint8Array }
   /** A `load` failed; the previous game, if any, keeps running. */
   | { kind: "loadFailed"; message: string }
+  | { kind: "homeOptions"; options: HomeOption[] }
   | { kind: "simReports"; reports: SimReport[] };

@@ -3,6 +3,7 @@ package content
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 // World is the subset of content/world the simulation needs. Display data (names,
@@ -83,4 +84,14 @@ func (c *Candidate) UnmarshalJSON(b []byte) error {
 		return err
 	}
 	return json.Unmarshal(raw[2], &c.DistFactor)
+}
+
+// CountryNameKey is the i18n key of a country's name in content/i18n/world.
+func CountryNameKey(iso2 string) string { return "country." + strings.ToLower(iso2) + ".name" }
+
+// CityNameKey is the i18n key of a city's name in content/i18n/world:
+// "ne:1159151622" → "city.ne_1159151622.name". ":" would be read as an i18next
+// namespace separator, so it and "-" become "_".
+func CityNameKey(id string) string {
+	return "city." + strings.ToLower(strings.NewReplacer(":", "_", "-", "_").Replace(id)) + ".name"
 }
