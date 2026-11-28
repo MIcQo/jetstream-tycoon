@@ -22,7 +22,7 @@ const TicksPerDay = 24
 
 // SchemaVersion is the current save schema version. Bump it with a migrator in
 // sim/save when the shape of State changes.
-const SchemaVersion = 2
+const SchemaVersion = 3
 
 // PlayerID is the human player's airline.
 const PlayerID AirlineID = "P"
@@ -210,13 +210,23 @@ type Modifier struct {
 	ExpiresTick int64   `json:"expiresTick"` // 0 = permanent
 }
 
-// Fuel is the global fuel market.
+// Fuel is the global fuel market (TECH_DESIGN §7.0). The price is kept as a
+// factor of the mean, so daily moves of a fraction of a cent are not lost to
+// rounding; costs use MeanCents · Factor and round once.
 type Fuel struct {
-	PriceCents  int64   `json:"priceCents"` // per fuel unit
-	History     []int64 `json:"history"`    // daily prices, oldest first, at most 90
-	ShockLeft   int     `json:"shockLeft"`  // days of the current shock remaining
-	ShockPerDay int64   `json:"shockPerDay"`
+	MeanCents int64     `json:"meanCents"` // mean price per fuel unit, from balance.yaml at new game
+	Factor    float64   `json:"factor"`    // current price / mean
+	History   []float64 `json:"history"`   // daily factors, oldest first, at most FuelHistoryDays
+	Shock     float64   `json:"shock"`     // remaining shock offset (factor), decays linearly
+	ShockStep float64   `json:"shockStep"` // daily decay of Shock
+	ShockLeft int       `json:"shockLeft"` // days until the shock has fully decayed
 }
+
+// FuelHistoryDays is how many daily fuel prices are kept for the chart.
+const FuelHistoryDays = 90
+
+// FuelPrice returns the fuel price per unit in (fractional) cents.
+func (f Fuel) FuelPrice() float64 { return float64(f.MeanCents) * f.Factor }
 
 // UsedMarket lists second-hand planes for sale.
 type UsedMarket struct {

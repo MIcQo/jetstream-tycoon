@@ -85,7 +85,7 @@ func TestTrackerSnapshotAndChanges(t *testing.T) {
 	delete(s.Modifiers, "m1")
 	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: state.PlayerID, State: state.PlaneFlying, FlightFrom: "LHR", FlightTo: "CDG", DepartTick: 4, BusyUntil: 6}
 	s.Planes["pl2"] = &state.Plane{ID: "pl2", AirlineID: state.PlayerID, State: state.PlaneIdle}
-	s.Fuel.PriceCents = 90
+	s.Fuel.Factor = 1.1
 
 	d := unpack(t)(tr.Next(s))
 	if d.Full || d.Tick != 5 {

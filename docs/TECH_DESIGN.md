@@ -237,7 +237,7 @@ These are starting values; all coefficients live in `content/balance.yaml`. Mone
 | Condition decay | per flight hour `−0.0002 · (1 + ageDays/maxAgeDays)`; overhaul restores to 1.0 (cost `0.08·price`, 5 days downtime) |
 | Maintenance / day | `upkeepDay · (1 + ageDays/maxAgeDays) · (2 − condition)` |
 | Resale value | `price · (1 + 0.1·level) · depFactor · condition`, where `depFactor` is multiplied **daily** by the constant `dailyDep = 0.88^(1/365)` (stored as a literal in content) |
-| Fuel price (daily) | `p' = p + θ(μ − p) + σ·μ·Z + shock`, θ = 0.05, σ = 0.02, `Z` = Irwin–Hall normal; shock chance 1%/day, size ±U(20%, 60%)·μ, decaying linearly over 20 days; `p` clamped to `[0.4μ, 3μ]` |
+| Fuel price (daily) | `p' = p + θ(μ − p) + σ·μ·Z + shock`, θ = 0.05, σ = 0.02, `Z` = Irwin–Hall normal; shock chance 1%/day, size ±U(20%, 60%)·μ, decaying linearly over 20 days; `p` clamped to `[0.4μ, 3μ]`. Kept as a factor `f = p/μ` (`state.Fuel.Factor`, μ snapshotted in `Fuel.MeanCents`): `f' = f + θ((1 + shock) − f) + σZ + Δshock`, so the base reverts to the mean while the shock decays on its own. 90 daily factors are kept for the chart |
 | Loan rate (annual) | `baseRate + spread(creditScore)`: ≥ 800 → +1%; 650–799 → +3%; 500–649 → +6%; 350–499 → +10%; < 350 → no new loans |
 | Loan instalment (weekly) | annuity `P·r / (1 − (1+r)^−n)`, `r = annual/52`, `(1+r)^n` by repeated multiplication |
 | Overdraft | negative cash accrues 25%/year, charged daily |
@@ -396,6 +396,7 @@ Restructuring: all debt becomes one loan (10 years, high rate); the lowest-value
   - On start-up the newest save is continued. If its newest copy fails to load (`loadFailed`), the next older copy is tried. If every copy fails, a new game starts and the old copies are kept. The next revision is numbered above every kept one, so a corrupt copy is never overwritten in place.
   - `deviceId` is a UUIDv7 created on first use and kept in the same store; `saveId` is a UUIDv7 per new game. `summary.netWorth` joins the metadata with the finance systems (M3).
 - Old saves are upgraded on load by versioned Go migrator funcs inside the simulation.
+  - Bump `SchemaVersion` (with a migrator and a fixture) when a field changes meaning or type. A purely **additive** field whose zero value is a correct default needs no bump: older saves decode with the zero value, and `state.New` initialises every map.
 
 ## 10. Accounts and auth (server)
 - **Guest**: on first launch the device generates `deviceId` and `localUserId`, and the game is fully playable offline. The first time it goes online, it registers `POST /auth/guest` → anonymous user + tokens.

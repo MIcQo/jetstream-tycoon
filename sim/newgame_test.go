@@ -76,7 +76,7 @@ func TestNewGameSetup(t *testing.T) {
 		pl.DepFactor != 1 || pl.SeatsEco != 50 || pl.SeatsBiz != 0 || pl.State != state.PlaneIdle || s.NextID != 1 {
 		t.Errorf("plane = %+v", pl)
 	}
-	if s.Seed != 7 || s.Difficulty != "hard" || s.Fuel.PriceCents != 80 || len(s.Fuel.History) != 1 || s.Fuel.History[0] != 80 {
+	if s.Seed != 7 || s.Difficulty != "hard" || s.Fuel.MeanCents != 80 || s.Fuel.Factor != 1 || len(s.Fuel.History) != 1 || s.Fuel.History[0] != 1 {
 		t.Errorf("world = seed %d, difficulty %s, fuel %+v", s.Seed, s.Difficulty, s.Fuel)
 	}
 	if e.Data == nil || e.Data.ContentVersion != "ctest" {

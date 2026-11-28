@@ -14,6 +14,7 @@ type Migrator func(st map[string]any) error
 // bumped, with a fixture test of a real save of version N (testdata/).
 var migrators = map[int]Migrator{
 	1: migrateV1toV2,
+	2: migrateV2toV3,
 }
 
 // Migrate upgrades st from version to state.SchemaVersion.
@@ -52,6 +53,25 @@ func migrateV1toV2(st map[string]any) error {
 	}
 	return nil
 }
+
+// migrateV2toV3: schema 3 keeps the fuel price as a factor of its mean (M3.7).
+// Schema 2 saves only ever held the starting price, so they restart at the
+// mean; the mean itself is the M2 content value.
+func migrateV2toV3(st map[string]any) error {
+	fuel, _ := st["fuel"].(map[string]any)
+	mean, err := toInt64(fuel["priceCents"])
+	if err != nil {
+		return fmt.Errorf("fuel.priceCents: %w", err)
+	}
+	if mean <= 0 {
+		mean = v2FuelMeanCents
+	}
+	st["fuel"] = map[string]any{"meanCents": mean, "factor": 1.0, "history": []any{1.0}}
+	return nil
+}
+
+// v2FuelMeanCents is balance.fuel.meanCentsPerUnit when schema 2 was current.
+const v2FuelMeanCents = 80
 
 // toInt64 accepts the integer types MessagePack decodes into.
 func toInt64(v any) (int64, error) {

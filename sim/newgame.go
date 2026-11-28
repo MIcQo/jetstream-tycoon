@@ -81,7 +81,7 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 		ID: planeID, AirlineID: player.ID, ModelID: model.ID, Level: 1,
 		Condition: 1, DepFactor: 1, SeatsEco: model.SeatUnits, State: state.PlaneIdle,
 	}
-	s.Fuel = state.Fuel{PriceCents: b.Fuel.MeanCentsPerUnit, History: []int64{b.Fuel.MeanCentsPerUnit}}
+	s.Fuel = state.Fuel{MeanCents: b.Fuel.MeanCentsPerUnit, Factor: 1, History: []float64{1}}
 	return engine.New(s, data, Systems()...), nil
 }
 
