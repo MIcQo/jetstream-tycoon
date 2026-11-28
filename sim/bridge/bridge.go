@@ -2,8 +2,9 @@
 // Worker as `globalThis.jetstreamSim` (TECH_DESIGN §3). Requests and responses
 // are JSON strings; cmd/simwasm only wires these methods to syscall/js.
 //
-// M0 returns a small full view per call; M2 moves state traffic to MessagePack
-// deltas with tombstones.
+// Advance returns a small JSON summary (view, notifications, reports). Entity
+// state travels as MessagePack: Snapshot for a full view, Delta for the changes
+// since the previous one, with tombstones (delta.go).
 package bridge
 
 import (
@@ -16,6 +17,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/command"
 	"github.com/MIcQo/jetstream-tycoon/sim/content/bundle"
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
+	"github.com/MIcQo/jetstream-tycoon/sim/save"
 )
 
 // View is the UI state view.
@@ -24,6 +26,8 @@ type View struct {
 	Day            int64  `json:"day"`
 	Speed          int    `json:"speed"`
 	CashCents      int64  `json:"cashCents"`
+	AirlineName    string `json:"airlineName"`
+	HomeCountry    string `json:"homeCountry"`
 	ContentVersion string `json:"contentVersion"`
 }
 
@@ -64,6 +68,7 @@ type Session struct {
 	engine         *engine.Engine
 	reports        []Report
 	contentVersion string
+	tracker        Tracker
 }
 
 // ReportNonFinite records a NaN/±Inf that detmath.Finite clamped (release builds).
@@ -79,11 +84,11 @@ func (s *Session) ReportNonFinite(context string, x float64) {
 	s.reports = append(s.reports, Report{Kind: "nonFinite", Context: context, Detail: fmt.Sprint(x), Tick: tick})
 }
 
-// NewGame starts a new game from `{"seed": n}` and returns the initial view.
+// NewGame starts a new game from sim.NewGameParams JSON
+// (`{"seed", "airlineName", "homeCountry", "difficulty"}`) and returns the initial
+// view. Invalid choices fail with an i18n error key (e.g. errors.newgame.home_country).
 func (s *Session) NewGame(requestJSON string) (string, error) {
-	var req struct {
-		Seed uint64 `json:"seed"`
-	}
+	var req sim.NewGameParams
 	if err := json.Unmarshal([]byte(requestJSON), &req); err != nil {
 		return "", fmt.Errorf("newGame request: %w", err)
 	}
@@ -91,8 +96,60 @@ func (s *Session) NewGame(requestJSON string) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	e, err := sim.NewGame(req, &b)
+	if err != nil {
+		return "", err
+	}
 	s.contentVersion = b.ContentVersion
-	s.engine = sim.NewGame(req.Seed)
+	s.engine = e
+	s.tracker = Tracker{}
+	return marshal(s.view())
+}
+
+// Snapshot returns the full UI state view as MessagePack and resets the delta
+// baseline. The Worker sends it as `init`, also when the UI detects a gap.
+func (s *Session) Snapshot() ([]byte, error) {
+	if s.engine == nil {
+		return nil, ErrNotStarted
+	}
+	return s.tracker.Snapshot(s.engine.State)
+}
+
+// Delta returns the entities changed since the previous Snapshot or Delta, as
+// MessagePack. The Worker calls it once per UI pulse (about 4 per second).
+func (s *Session) Delta() ([]byte, error) {
+	if s.engine == nil {
+		return nil, ErrNotStarted
+	}
+	return s.tracker.Next(s.engine.State)
+}
+
+// Save encodes the running game (sim/save: gzip MessagePack).
+func (s *Session) Save() ([]byte, error) {
+	if s.engine == nil {
+		return nil, ErrNotStarted
+	}
+	return save.Encode(s.engine.State, s.contentVersion)
+}
+
+// Load replaces the running game with a decoded save (migrated to the current
+// schema) and returns its view. On error the current game is kept.
+func (s *Session) Load(data []byte) (string, error) {
+	st, _, err := save.Decode(data)
+	if err != nil {
+		return "", err
+	}
+	b, err := bundle.Load()
+	if err != nil {
+		return "", err
+	}
+	if st.Player() == nil {
+		return "", fmt.Errorf("load: save has no player airline")
+	}
+	s.contentVersion = b.ContentVersion
+	s.engine = engine.New(st, &b, sim.Systems()...)
+	s.reports = nil
+	s.tracker = Tracker{}
 	return marshal(s.view())
 }
 
@@ -139,7 +196,11 @@ func (s *Session) Command(commandJSON string) string {
 
 func (s *Session) view() View {
 	st := s.engine.State
-	return View{Tick: st.Tick, Day: st.Day(), Speed: st.Speed, CashCents: st.CashCents, ContentVersion: s.contentVersion}
+	p := st.Player()
+	return View{
+		Tick: st.Tick, Day: st.Day(), Speed: st.Speed, CashCents: p.CashCents,
+		AirlineName: p.Name, HomeCountry: p.Home, ContentVersion: s.contentVersion,
+	}
 }
 
 // Guard runs a bridge call and always returns a JSON string: the call's result, or
@@ -156,6 +217,20 @@ func Guard(call func() (string, error)) (out string) {
 		return errorJSON(err.Error())
 	}
 	return res
+}
+
+// GuardBytes is Guard for calls that return bytes: it returns the bytes, or
+// errJSON (`{"error": "..."}`) if the call failed or panicked.
+func GuardBytes(call func() ([]byte, error)) (data []byte, errJSON string) {
+	errJSON = Guard(func() (string, error) {
+		var err error
+		data, err = call()
+		return "", err
+	})
+	if errJSON != "" {
+		data = nil
+	}
+	return data, errJSON
 }
 
 // maxStackBytes keeps panic reports small enough for Sentry and postMessage.
