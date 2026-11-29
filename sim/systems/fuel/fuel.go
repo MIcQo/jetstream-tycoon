@@ -44,7 +44,7 @@ func Step(f *state.Fuel, b content.FuelBalance, uniform func() float64) {
 			delta = -f.Shock // remove any float remainder exactly
 		}
 	} else if chance < b.ShockChance {
-		shock := b.ShockMin + (b.ShockMax-b.ShockMin)*size
+		shock := b.ShockMin + float64((b.ShockMax-b.ShockMin)*size)
 		if sign < 0.5 {
 			shock = -shock
 		}
@@ -57,7 +57,7 @@ func Step(f *state.Fuel, b content.FuelBalance, uniform func() float64) {
 		f.Shock, f.ShockStep = 0, 0
 	}
 
-	next := f.Factor + b.Theta*((1+f.Shock-delta)-f.Factor) + b.Sigma*z + delta
+	next := f.Factor + float64(b.Theta*((1+f.Shock-delta)-f.Factor)) + float64(b.Sigma*z) + delta
 	f.Factor = detmath.Clamp(detmath.Finite(next, "fuel_price"), b.MinFactor, b.MaxFactor)
 	f.History = append(f.History, f.Factor)
 	if n := len(f.History); n > state.FuelHistoryDays {

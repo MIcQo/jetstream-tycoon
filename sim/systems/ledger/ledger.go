@@ -19,7 +19,7 @@ func (System) Name() string { return "ledger" }
 // OnTick implements engine.System.
 func (System) OnTick(c *engine.TickCtx) {
 	if p := c.State.Player(); p != nil {
-		p.CashCents += detmath.RoundCents(c.RNG().Float64() * 100)
+		p.CashCents += detmath.RoundCents(float64(c.RNG().Float64() * 100))
 	}
 }
 

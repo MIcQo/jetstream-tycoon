@@ -66,7 +66,7 @@ func (r *Stream) Uint64() uint64 {
 
 // Float64 returns a uniform value in [0, 1) with 53 random bits.
 func (r *Stream) Float64() float64 {
-	return float64(r.Uint64()>>11) * (1.0 / (1 << 53))
+	return float64(float64(r.Uint64()>>11) * (1.0 / (1 << 53)))
 }
 
 // Intn returns a uniform integer in [0, n). It panics if n <= 0. Rejection
