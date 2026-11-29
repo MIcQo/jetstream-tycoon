@@ -110,7 +110,7 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	case Cancelled:
 		// Half of the passengers rebook onto a later departure today; the plane
 		// stays on the ground for the slot.
-		*pool += int(float64(boarded) * b.Flights.CancelRebookShare)
+		*pool += int(float64(float64(boarded) * b.Flights.CancelRebookShare))
 		a.Ops.Cancelled++
 		a.Reputation = detmath.Clamp(a.Reputation-b.Reputation.CancelPenalty, 0, 100)
 		p.BusyUntil = s.Tick + int64(flightTicks+b.Flights.TurnaroundTicks)
@@ -129,7 +129,7 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	if outcome == Delayed {
 		revenueFactor = float64(revenueFactor * b.Flights.DelayRevenueFactor)
 	}
-	revenue := detmath.RoundCents(float64(float64(boarded)*float64(r.PriceEcoCents)) * revenueFactor)
+	revenue := detmath.RoundCents(float64(float64(float64(boarded)*float64(r.PriceEcoCents)) * revenueFactor))
 	a.Book(state.CatTickets, revenue)
 
 	fuelPrice := float64(s.Fuel.FuelPrice() * effects.Apply(s, effects.StatFuelPrice, 1, target))
@@ -145,7 +145,7 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 
 	delay := 0
 	if outcome == Delayed {
-		delay = 1 + int(u3*maxDelayTicks)
+		delay = 1 + int(float64(u3*maxDelayTicks))
 	}
 	p.State = state.PlaneFlying
 	p.FlightFrom, p.FlightTo, p.DepartTick = from, to, s.Tick

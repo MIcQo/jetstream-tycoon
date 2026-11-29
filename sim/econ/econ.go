@@ -11,7 +11,7 @@ import (
 
 // CountryPrice is the purchase price of a country: priceK · priceBase (TECH_DESIGN §7.0).
 func CountryPrice(c content.Country, b content.CountryBalance) int64 {
-	return detmath.RoundCents(b.PriceK * c.Stats.PriceBase)
+	return detmath.RoundCents(float64(b.PriceK * c.Stats.PriceBase))
 }
 
 // StartCash is startCash · (maxCountryPrice / homePrice)^exponent, clamped to
@@ -26,7 +26,7 @@ func StartCash(w *content.World, home content.Country, b content.CountryBalance)
 		maxPrice = max(maxPrice, CountryPrice(c, b))
 	}
 	ratio := float64(maxPrice) / float64(homePrice)
-	cash := detmath.RoundCents(float64(b.StartCashCents) * detmath.Pow(ratio, b.StartCashExponent))
+	cash := detmath.RoundCents(float64(float64(b.StartCashCents) * detmath.Pow(ratio, b.StartCashExponent)))
 	return min(max(cash, b.StartCashMinCents), b.StartCashMaxCents)
 }
 
@@ -71,15 +71,15 @@ func LandingRightsUpfront(c *content.Content, country content.Country, level int
 	top := MaxAirportLevel(c)
 	share := b.UpfrontShareMin
 	if top > 1 {
-		share += (b.UpfrontShareMax - b.UpfrontShareMin) * float64(level-1) / float64(top-1)
+		share += float64((b.UpfrontShareMax-b.UpfrontShareMin)*float64(level-1)) / float64(top-1)
 	}
-	upfront := detmath.RoundCents(float64(CountryPrice(country, c.Balance.Countries)) * share)
+	upfront := detmath.RoundCents(float64(float64(CountryPrice(country, c.Balance.Countries)) * share))
 	return max(upfront, Level(c, level).ActivateCostCents)
 }
 
 // LandingRightsYearly is the yearly lease: yearlyLeaseShare · upfront.
 func LandingRightsYearly(c *content.Content, upfront int64) int64 {
-	return detmath.RoundCents(float64(upfront) * c.Balance.Leases.YearlyLeaseShare)
+	return detmath.RoundCents(float64(float64(upfront) * c.Balance.Leases.YearlyLeaseShare))
 }
 
 // HasAccess reports whether an airline may fly from an airport: it owns the
@@ -126,7 +126,7 @@ func NetWorth(s *state.State, c *content.Content, w *content.World, airline stat
 			continue
 		}
 		if country, ok := w.Country(iso); ok {
-			total += detmath.RoundCents(float64(CountryPrice(country, c.Balance.Countries)) * 0.8)
+			total += detmath.RoundCents(float64(float64(CountryPrice(country, c.Balance.Countries)) * 0.8))
 		}
 	}
 	for _, iata := range state.SortedKeys(s.Airports) {
