@@ -71,15 +71,15 @@ func LandingRightsUpfront(c *content.Content, country content.Country, level int
 	top := MaxAirportLevel(c)
 	share := b.UpfrontShareMin
 	if top > 1 {
-		share += (b.UpfrontShareMax - b.UpfrontShareMin) * float64(level-1) / float64(top-1)
+		share += float64((b.UpfrontShareMax-b.UpfrontShareMin)*float64(level-1)) / float64(top-1)
 	}
-	upfront := detmath.RoundCents(float64(CountryPrice(country, c.Balance.Countries)) * share)
+	upfront := detmath.RoundCents(float64(float64(CountryPrice(country, c.Balance.Countries)) * share))
 	return max(upfront, Level(c, level).ActivateCostCents)
 }
 
 // LandingRightsYearly is the yearly lease: yearlyLeaseShare · upfront.
 func LandingRightsYearly(c *content.Content, upfront int64) int64 {
-	return detmath.RoundCents(float64(upfront) * c.Balance.Leases.YearlyLeaseShare)
+	return detmath.RoundCents(float64(float64(upfront) * c.Balance.Leases.YearlyLeaseShare))
 }
 
 // HasAccess reports whether an airline may fly from an airport: it owns the
