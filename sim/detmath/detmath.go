@@ -74,7 +74,7 @@ func pow2(n int) float64 {
 // and IEEE defines that rounding, so the result is deterministic.
 func ldexp(frac float64, exp int) float64 {
 	a := exp / 2
-	return float64(frac*pow2(a)) * pow2(exp-a)
+	return float64(float64(frac*pow2(a)) * pow2(exp-a))
 }
 
 // Exp returns e^x. It is a port of the FreeBSD/Go portable algorithm with all

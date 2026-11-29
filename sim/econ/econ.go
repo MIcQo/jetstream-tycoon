@@ -10,7 +10,7 @@ import (
 
 // CountryPrice is the purchase price of a country: priceK · priceBase (TECH_DESIGN §7.0).
 func CountryPrice(c content.Country, b content.CountryBalance) int64 {
-	return detmath.RoundCents(b.PriceK * c.Stats.PriceBase)
+	return detmath.RoundCents(float64(b.PriceK * c.Stats.PriceBase))
 }
 
 // StartCash is startCash · (maxCountryPrice / homePrice)^exponent, clamped to
@@ -25,6 +25,6 @@ func StartCash(w *content.World, home content.Country, b content.CountryBalance)
 		maxPrice = max(maxPrice, CountryPrice(c, b))
 	}
 	ratio := float64(maxPrice) / float64(homePrice)
-	cash := detmath.RoundCents(float64(b.StartCashCents) * detmath.Pow(ratio, b.StartCashExponent))
+	cash := detmath.RoundCents(float64(float64(b.StartCashCents) * detmath.Pow(ratio, b.StartCashExponent)))
 	return min(max(cash, b.StartCashMinCents), b.StartCashMaxCents)
 }
