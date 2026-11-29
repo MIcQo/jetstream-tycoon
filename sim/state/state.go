@@ -266,7 +266,7 @@ type Fuel struct {
 const FuelHistoryDays = 90
 
 // FuelPrice returns the fuel price per unit in (fractional) cents.
-func (f Fuel) FuelPrice() float64 { return float64(f.MeanCents) * f.Factor }
+func (f Fuel) FuelPrice() float64 { return float64(float64(f.MeanCents) * f.Factor) }
 
 // UsedMarket lists second-hand planes for sale.
 type UsedMarket struct {

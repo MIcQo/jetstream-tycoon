@@ -82,7 +82,7 @@ type System interface {
 1. **No Go map iteration in game logic.** Use sorted slices of IDs (`slices.Sorted(maps.Keys(m))`) or ordered containers. A lint rule (custom `go vet` analyzer) flags `range` over maps in `sim/`.
 2. **No `time.Now`, goroutines, `select`, or global `math/rand`** in `sim/`. All time comes from `Tick`.
 3. **Separate RNG streams per system**: `rng = PCG(hash(seed, systemID, tick))`. Adding a new system doesn't change the random numbers of existing ones, which keeps old saves and replays stable.
-4. **Money in int64 cents.** Floats only for factors; results rounded to cents at a single point, with explicit `float64()` conversions to avoid fused multiply-add differences between CPU architectures.
+4. **Money in int64 cents.** Floats only for factors; results rounded to cents at a single point, with explicit `float64()` conversions to avoid fused multiply-add differences between CPU architectures. `tools/simlint` enforces it: every non-constant float multiplication in `sim/` must be the direct argument of a `float64()` conversion. That is the only thing the Go spec guarantees prevents fusing `x*y + z` into one FMA instruction, which arm64 does and amd64 and wasm don't.
 5. **Simulation-affecting remote config is snapshotted into the save** (see §18), so a replay uses the same values.
 6. **CI cross-check**: the same seed + command script runs natively (amd64), as WASM in Node, and on arm64. The final state hashes must match.
 7. **Deterministic math only (`sim/detmath`)**:
