@@ -3,6 +3,10 @@
 //   - No goroutines (go statements) or select statements
 //   - No imports of time, math/rand, or math/rand/v2
 //   - No math.* calls beyond Sqrt, Floor, Abs, Min, Max, IsNaN, IsInf, Float64bits, Float64frombits, Inf, NaN
+//   - Every non-constant float multiplication is directly inside a float64()
+//     conversion. Go may fuse x*y + z into one FMA instruction on arm64 (but
+//     not on amd64 or wasm), which rounds differently; an explicit conversion
+//     is the only thing the spec guarantees prevents fusion.
 package main
 
 import (
@@ -118,7 +122,7 @@ func checkPackageDir(dir string) ([]string, error) {
 		Uses:  make(map[*ast.Ident]types.Object),
 	}
 	conf := types.Config{
-		Importer:                 importer.Default(),
+		Importer:                 importer.ForCompiler(fset, "source", nil),
 		DisableUnusedImportCheck: true,
 		Error:                    func(error) {},
 	}
@@ -155,8 +159,28 @@ func InspectFile(fset *token.FileSet, f *ast.File, info *types.Info) []string {
 		}
 	}
 
+	// Multiplications that are the direct argument of a float64(...) conversion.
+	wrapped := map[ast.Expr]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok || len(call.Args) != 1 {
+			return true
+		}
+		if id, ok := call.Fun.(*ast.Ident); ok && (id.Name == "float64" || id.Name == "float32") {
+			wrapped[unparen(call.Args[0])] = true
+		}
+		return true
+	})
+
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch stmt := n.(type) {
+		case *ast.BinaryExpr:
+			if stmt.Op == token.MUL && info != nil && !wrapped[stmt] {
+				if tv, ok := info.Types[stmt]; ok && tv.Value == nil && isFloat(tv.Type) {
+					pos := fset.Position(stmt.Pos())
+					issues = append(issues, fmt.Sprintf("%s: wrap float multiplication in float64() to prevent fused multiply-add (ADR-0021)", pos))
+				}
+			}
 		case *ast.GoStmt:
 			pos := fset.Position(stmt.Pos())
 			issues = append(issues, fmt.Sprintf("%s: goroutines (go statement) are forbidden in sim/ (ADR-0006)", pos))
@@ -186,4 +210,22 @@ func InspectFile(fset *token.FileSet, f *ast.File, info *types.Info) []string {
 	})
 
 	return issues
+}
+
+func unparen(e ast.Expr) ast.Expr {
+	for {
+		p, ok := e.(*ast.ParenExpr)
+		if !ok {
+			return e
+		}
+		e = p.X
+	}
+}
+
+func isFloat(t types.Type) bool {
+	if t == nil {
+		return false
+	}
+	b, ok := t.Underlying().(*types.Basic)
+	return ok && b.Info()&types.IsFloat != 0
 }
