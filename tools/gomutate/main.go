@@ -50,6 +50,7 @@ func main() {
 	threshold := flag.Float64("threshold", 80.0, "minimum required mutation kill percentage (0-100)")
 	workers := flag.Int("parallel", runtime.NumCPU(), "number of mutants tested concurrently")
 	timeout := flag.Duration("timeout", 90*time.Second, "per-mutant go test timeout; a timeout counts as killed")
+	memLimit := flag.Int64("memlimit", 1536<<20, "per-mutant memory limit in bytes (Linux); exceeding it counts as killed")
 	flag.Parse()
 
 	roots := flag.Args()
@@ -83,7 +84,7 @@ func main() {
 
 	fmt.Printf("gomutate: %d mutants, %d workers, %s timeout per mutant\n", len(mutants), *workers, *timeout)
 	results := RunAll(mutants, *workers, func(i int, m Mutant) (bool, error) {
-		return runMutantTest(tmpDir, i, m, *timeout)
+		return runMutantTest(tmpDir, i, m, *timeout, *memLimit)
 	}, func(done, total int) {
 		if done%10 == 0 || done == total {
 			fmt.Fprintf(os.Stderr, "gomutate: %d/%d mutants tested\n", done, total)
@@ -259,7 +260,7 @@ func GenerateMutants(filename string, src []byte) ([]Mutant, error) {
 // runMutantTest runs the mutated package's tests. A failing test, a build error or
 // a timeout (for example a mutant that turns a loop into an infinite loop) all mean
 // the mutant was detected, i.e. killed.
-func runMutantTest(tmpDir string, idx int, m Mutant, timeout time.Duration) (bool, error) {
+func runMutantTest(tmpDir string, idx int, m Mutant, timeout time.Duration, memLimit int64) (bool, error) {
 	absTarget, err := filepath.Abs(m.File)
 	if err != nil {
 		return false, err
@@ -285,8 +286,12 @@ func runMutantTest(tmpDir string, idx int, m Mutant, timeout time.Duration) (boo
 	ctx, cancel := context.WithTimeout(context.Background(), timeout+30*time.Second) // hard stop if go test hangs while building
 	defer cancel()
 	cmd := exec.CommandContext(ctx, "go", "test", "-count=1", "-failfast", "-timeout="+timeout.String(), "-overlay="+overlayFile, pkgDir)
-	if err := cmd.Run(); err != nil {
-		return true, nil // test failed => mutant killed
+	wait, err := startLimited(cmd, memLimit)
+	if err != nil {
+		return false, err
+	}
+	if err := wait(); err != nil {
+		return true, nil // test failed, timed out or ran out of memory => mutant killed
 	}
 	return false, nil // test passed => mutant survived
 }

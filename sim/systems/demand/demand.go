@@ -76,7 +76,7 @@ func update(c *engine.TickCtx, all bool) {
 				continue
 			}
 			m.LastShares[r.AirlineID] = shares[i]
-			perDir := int(float64(float64(total*shares[i])/2)*rest + 0.5)
+			perDir := int(float64(float64(float64(total*shares[i])/2)*rest) + 0.5)
 			next := pools(s, data.Content.Plane, r, turnaround, s.Tick, dayEnd, perDir)
 			if !all { // a mid-day recompute keeps today's counters
 				next.Pax, next.Seats, next.Flights, next.Revenue = r.Today.Pax, r.Today.Seats, r.Today.Flights, r.Today.Revenue

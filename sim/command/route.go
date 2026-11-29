@@ -95,7 +95,7 @@ func (x OpenRoute) Apply(c *Ctx) {
 // bizPrice keeps the business fare at the reference ratio until seat classes
 // get their own prices (M5).
 func bizPrice(c *Ctx, eco int64) int64 {
-	return detmath.RoundCents(float64(eco) * c.Data.Content.Balance.Pricing.BizMultiplier)
+	return detmath.RoundCents(float64(float64(eco) * c.Data.Content.Balance.Pricing.BizMultiplier))
 }
 
 func checkPrice(ref, price int64) error {
