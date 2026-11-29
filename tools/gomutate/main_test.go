@@ -125,13 +125,13 @@ func TestRunMutantTestTimeoutCountsAsKilled(t *testing.T) {
 	}
 	// The unmutated package passes, so a kill below can only come from the mutant.
 	orig := Mutant{File: filepath.Join("loop", "loop.go"), MutatedSrc: src}
-	if killed, err := runMutantTest(t.TempDir(), 0, orig, 30*time.Second); err != nil || killed {
+	if killed, err := runMutantTest(t.TempDir(), 0, orig, 30*time.Second, 2<<30); err != nil || killed {
 		t.Fatalf("original package: killed=%v err=%v, want passing tests", killed, err)
 	}
 
 	loopMutant.File = filepath.Join("loop", "loop.go")
 	start := time.Now()
-	killed, err := runMutantTest(t.TempDir(), 0, *loopMutant, 2*time.Second)
+	killed, err := runMutantTest(t.TempDir(), 0, *loopMutant, 2*time.Second, 2<<30)
 	if err != nil {
 		t.Fatal(err)
 	}

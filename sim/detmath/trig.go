@@ -16,7 +16,7 @@ const (
 
 // reduce returns r and n with x = n·π/2 + r and |r| ≤ π/4 (about).
 func reduce(x float64) (float64, int) {
-	k := x * float64(0.6366197723675814) // 2/π
+	k := float64(x * 0.6366197723675814) // 2/π
 	var n int
 	if k >= 0 {
 		n = int(k + 0.5)
@@ -109,8 +109,8 @@ func asinSeries(x float64) float64 {
 	sum := x
 	for n := 1; n <= 26; n++ {
 		fn := float64(n)
-		term = float64(float64(term*x2) * float64(float64(2*fn-1)/float64(2*fn)))
-		sum += float64(term / float64(2*fn+1))
+		term = float64(float64(term*x2) * float64(float64(float64(2*fn)-1)/float64(2*fn)))
+		sum += float64(term / float64(float64(2*fn)+1))
 	}
 	return sum
 }
