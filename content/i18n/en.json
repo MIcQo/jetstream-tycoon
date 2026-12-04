@@ -55,6 +55,11 @@
   "errors.cmd.no_route_slot": "No free route slot at one of the airports: upgrade it or close a route.",
   "errors.cmd.price_out_of_range": "That price is too far from the usual fare.",
   "errors.cmd.route_uses_airport": "Close your routes at that airport first.",
+  "errors.cmd.hub_level": "A hub needs an airport at level 3 or higher.",
+  "errors.cmd.already_hub": "That airport is already your hub.",
+  "errors.cmd.hub_limit": "You have no free hub slot.",
+  "errors.cmd.not_hub": "That airport is not your hub.",
+  "errors.cmd.last_hub": "You need at least one hub.",
   "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
   "errors.cmd.same_seat_config": "The plane already has that layout.",
   "notifications.competitor.undercut": "Rivals undercut your fares on {from}–{to}."

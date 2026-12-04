@@ -15,6 +15,14 @@ type Balance struct {
 	Leases      LeaseBalance       `json:"leases"`
 	Finance     FinanceBalance     `json:"finance"`
 	Competition CompetitionBalance `json:"competition"`
+	Hubs        HubBalance         `json:"hubs"`
+}
+
+// HubBalance: who may designate a hub and how many (VISION: hubs).
+type HubBalance struct {
+	MinLevel       int   `json:"minLevel"`       // airport level needed to designate a hub
+	MaxHubs        int   `json:"maxHubs"`        // hubs per airline, the home hub included
+	DesignateCents int64 `json:"designateCents"` // one-off cost of designating a hub
 }
 
 // DemandBalance: D_OD = d0 · popFactor_A · popFactor_B / distFactor · wealthAvg · mods.

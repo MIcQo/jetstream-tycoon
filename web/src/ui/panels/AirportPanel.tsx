@@ -1,7 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 
 import type { RouteForecast } from "../../game/commands";
-import { countries, landingRights, PLAYER, routes, sorted } from "../../game/entities";
+import { countries, landingRights, player, PLAYER, routes, sorted } from "../../game/entities";
 import { useStore } from "../../game/store";
 import { Action } from "../Action";
 import { useUi } from "../context";
@@ -20,6 +20,7 @@ export function AirportPanel({ iata }: { iata: string }) {
   const acc = access(world, a, tick);
   const lease = landingRights(world)[`${PLAYER}:${iata}`];
   const owner = countries(world)[a.iso2]?.ownerId ?? "";
+  const isHub = (player(world)?.hubs ?? []).includes(iata);
   const myRoutes = sorted(routes(world)).filter((r) => r.airlineId === PLAYER && (r.from === iata || r.to === iata));
 
   return (
@@ -35,12 +36,15 @@ export function AirportPanel({ iata }: { iata: string }) {
           [t("panel.airport.level"), lv ? t("panel.airport.level_detail", { level, tier: lv.maxPlaneTier, slots: lv.routeSlots }) : level],
           [t("panel.airport.runway"), t("panel.airport.runway_ft", { ft: number(a.runwayFt, locale) })],
           [t("panel.airport.access"), t(`panel.airport.access_${acc}`)],
+          ...(isHub ? ([[t("panel.airport.hub"), t("panel.airport.hub_yes")]] as [string, string][]) : []),
           ...(lease ? ([[t("panel.airport.lease"), t("panel.airport.lease_detail", { cost: formatMoney(lease.yearlyLeaseCents, locale), day: Math.floor(lease.expiresTick / 24) })]] as [string, string][]) : []),
         ]}
       />
       <div class="actions">
         {acc === "closed" && <Action cmd={{ type: "activateAirport", airport: iata }} label={t("panel.airport.activate")} primary />}
         {acc === "owned" && <Action cmd={{ type: "upgradeAirport", airport: iata }} label={t("panel.airport.upgrade")} />}
+        {acc === "owned" && !isHub && <Action cmd={{ type: "designateHub", airport: iata }} label={t("panel.airport.make_hub")} />}
+        {isHub && <Action cmd={{ type: "removeHub", airport: iata }} label={t("panel.airport.remove_hub")} />}
         {acc === "none" && owner !== PLAYER && <Action cmd={{ type: "leaseLandingRights", airport: iata }} label={t("panel.airport.lease_rights")} primary />}
         {acc === "none" && !owner && <p class="hint">{t("panel.airport.buy_country_hint")}</p>}
         {lease && <Action cmd={{ type: "endLandingRights", airport: iata }} label={t("panel.airport.end_lease")} />}

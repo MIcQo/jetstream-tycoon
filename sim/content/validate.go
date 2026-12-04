@@ -247,6 +247,11 @@ func (v *checker) balance(b Balance) {
 	v.num("balance.competition.smallMarketPax", co.SmallMarketPax, 0, 1e6)
 	v.num("balance.competition.bigMarketPax", co.BigMarketPax, co.SmallMarketPax, 1e7)
 	v.num("balance.competition.minWeight", co.MinWeight, 0, 1)
+
+	h := b.Hubs
+	v.integer("balance.hubs.minLevel", int64(h.MinLevel), 1, 5)
+	v.integer("balance.hubs.maxHubs", int64(h.MaxHubs), 1, 20)
+	v.integer("balance.hubs.designateCents", h.DesignateCents, 0, 1_000_000_000_00)
 }
 
 // creditTiers must cover scores 0..1000: descending MinScore ending at 0, with

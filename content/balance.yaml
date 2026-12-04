@@ -91,3 +91,7 @@ competition:
   smallMarketPax: 300        # below: 0–1 background carriers; above: 1–2
   bigMarketPax: 3000         # from here: 2–3 background carriers
   minWeight: 0.25            # carriers shrink as real airlines fill demand, down to this
+hubs:
+  minLevel: 3                # an airport at level ≥ 3 can become a hub
+  maxHubs: 2                 # the home hub plus one (missions unlock more later)
+  designateCents: 200000000  # $2M to set up transfer operations
