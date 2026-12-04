@@ -10,6 +10,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/fuel"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/modifiers"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/season"
 )
 
 // Systems returns the registered systems in their fixed execution order
@@ -17,6 +18,7 @@ import (
 func Systems() []engine.System {
 	return []engine.System{
 		modifiers.System{}, // first: prune expired modifiers
+		season.System{},    // today's season and holiday demand modifiers, before demand
 		fuel.System{},      // daily fuel price, before anything that pays for fuel
 		demand.System{},    // day start: market shares and today's passenger pools
 		flights.System{},   // every tick: land, then depart with all accounting

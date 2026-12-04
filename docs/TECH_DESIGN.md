@@ -279,7 +279,7 @@ These are starting values; all coefficients live in `content/balance.yaml`. Mone
 ### 7.1 New mechanics (formulas)
 | Thing | Formula / rule |
 |---|---|
-| Season factor | `season[country][month] × Π holiday[country][date]` (generated as modifiers by the Season system from `seasons.yaml` and `holidays.yaml`) |
+| Season factor | `season[country][month] × Π holiday[country][date]` (generated as modifiers by the Season system from `seasons.yaml` and `holidays.yaml`). **Implementation (M5.1):** a fixed calendar (day 0 = 1 January, 365-day years). A country's tourism and business curves (by climate and hemisphere) and its holidays (by ISO2 or UN region) are mixed by its tourism/business profile into a `demand` modifier. A `businessDemand` modifier carries business seasonality ÷ that mix. Both are set daily (country scope, source `season`, expiring at the next day) **only for countries at the end of a flown route**, so the modifier count stays bounded (ADR-0005). |
 | Class demand | `D_biz = D · bizShare(gdp, businessProfile) · seasonBiz`; `D_eco = D − D_biz` |
 | Class reference price | `ref_eco` as before; `ref_biz = 3.5 · ref_eco` |
 | Class elasticity | economy 1.5, business 0.8; business service weight ×2 |
