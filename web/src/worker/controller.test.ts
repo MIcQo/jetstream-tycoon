@@ -18,6 +18,7 @@ function fakeBridge(commandResult: CommandResult = { ok: true }) {
   const commands: unknown[] = [];
   let view: SimView = { tick: 0, day: 0, speed: 1, cashCents: 0 };
   const bridge: SimBridge = {
+    query: (q) => ({ echo: q }),
     homeOptions: () => [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }],
     newGame: (params) => {
       view = { ...view, cashCents: params.seed };
@@ -26,7 +27,7 @@ function fakeBridge(commandResult: CommandResult = { ok: true }) {
     advance: (ticks): AdvanceResult => {
       advanced.push(ticks);
       view = { ...view, tick: view.tick + ticks };
-      return { view, notifications: [], reports: [] };
+      return { view, notifications: [], rejected: [], reports: [] };
     },
     command: (cmd) => {
       commands.push(cmd);
@@ -107,6 +108,47 @@ describe("createController", () => {
     const posted: FromWorker[] = [];
     createController(bridge, (m) => posted.push(m)).handle({ kind: "homeOptions" });
     expect(posted).toEqual([{ kind: "homeOptions", options: [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }] }]);
+  });
+
+  it("answers commands and queries with their id", () => {
+    const { bridge, commands } = fakeBridge({ ok: false, errorKey: "errors.cmd.country_owned" });
+    const posted: FromWorker[] = [];
+    const c = createController({ ...bridge, query: (q) => { if ((q as { type: string }).type === "boom") throw new Error("bad"); return { echo: q }; } }, (m) => posted.push(m));
+    c.handle(start(1));
+    c.handle({ kind: "command", id: 7, cmd: { type: "buyCountry", country: "GB" } });
+    c.handle({ kind: "query", id: 8, query: { type: "catalog" } });
+    c.handle({ kind: "query", id: 9, query: { type: "boom" } as never });
+    expect(commands).toEqual([{ type: "buyCountry", country: "GB" }]);
+    expect(posted.slice(-3)).toEqual([
+      { kind: "commandResult", id: 7, ok: false, errorKey: "errors.cmd.country_owned" },
+      { kind: "queryResult", id: 8, result: { echo: { type: "catalog" } } },
+      { kind: "queryResult", id: 9, error: "bad" },
+    ]);
+    const okc = fakeBridge();
+    const p2: FromWorker[] = [];
+    const c2 = createController(okc.bridge, (m) => p2.push(m));
+    c2.handle(start(1));
+    c2.handle({ kind: "command", id: 1, cmd: { type: "setSpeed", speed: 2 } });
+    expect(p2.at(-1)).toEqual({ kind: "commandResult", id: 1, ok: true });
+  });
+
+  it("reports the player's rejected commands from advance", () => {
+    const { bridge } = fakeBridge();
+    const posted: FromWorker[] = [];
+    const b = {
+      ...bridge,
+      advance: (n: number) => ({
+        ...bridge.advance(n),
+        rejected: [
+          { airline: "P", type: "buyPlane", errorKey: "errors.cmd.insufficient_cash" },
+          { airline: "A1", type: "buyPlane", errorKey: "errors.cmd.insufficient_cash" },
+        ],
+      }),
+    };
+    const c = createController(b, (m) => posted.push(m));
+    c.handle(start(1));
+    c.pulse(0);
+    expect(posted.filter((m) => m.kind === "error")).toEqual([{ kind: "error", errorKey: "errors.cmd.insufficient_cash" }]);
   });
 
   it("rejects a resync before the game starts", () => {

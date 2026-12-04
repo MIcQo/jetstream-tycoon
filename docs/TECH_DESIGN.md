@@ -111,9 +111,12 @@ sim.command(json{type, ...}) → json{ok, errorKey?}
 sim.snapshot() → Uint8Array                                                   // MessagePack full state view; resets the delta baseline
 sim.advance(ticks) → json{view, notifications, rejected, reports}             // small summary (prompts, analytics[] join later)
 sim.delta() → Uint8Array                                                      // MessagePack: entities changed since the last snapshot/delta
-sim.query(json{type: "routeForecast", routeId, priceEco, priceBiz}) → json{result}
+sim.query(json{type: "catalog"}) → json{planes, airportLevels}                 // static content for buy flows
+sim.query(json{type: "quote", command}) → json{ok, errorKey?, cashDeltaCents}  // validate + dry run on a copy: exact cost
+sim.query(json{type: "routeForecast", from, to, priceCents?}) → json{ok, km, refPriceCents, priceCents, demandPerDay, share}
 ```
 Worker → UI messages carry an **uncompressed** MessagePack buffer, always sent with `transfer: [buf]`. The UI never needs a decompressor; gzip is used only between the simulation and `SaveStore` (ADR-0024).
+- **Commands and queries from the UI** go through the Worker with an id: `{kind: "command", id, cmd}` → `{kind: "commandResult", id, ok, errorKey?}` (validated now, applied at the next tick boundary; a later rejection at apply time arrives as `{kind: "error"}`), and `{kind: "query", id, query}` → `{kind: "queryResult", id, result | error}`. On the UI thread, `GameSession` (`web/src/game/session.ts`) owns the Worker and the SaveStore and keeps a small observable store (`Store`, `useStore`) with the screen, view, world, catalog and notifications.
 - **`{kind: "init", seq, view, buf}`** is sent after `newGame` or a successful `load`, and when the UI asks with `{kind: "resync"}` after a sequence gap. `buf` (`sim.snapshot()`) holds the full UI **state view**: every entity the UI renders, without simulation-internal caches.
 - **`{kind: "update", seq, view, notifications, buf}`** is sent once per pulse; `buf` (`sim.delta()`) is the delta envelope (`sim/bridge/delta.go`, `web/src/world.ts`):
 ```

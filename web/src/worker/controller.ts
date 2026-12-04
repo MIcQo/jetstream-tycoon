@@ -151,6 +151,19 @@ export function createController(
         saveNow();
         return;
       }
+      if (msg.kind === "command") {
+        const res = sendCommand(msg.cmd);
+        post({ kind: "commandResult", id: msg.id, ok: res.ok, ...(res.errorKey ? { errorKey: res.errorKey } : {}) });
+        return;
+      }
+      if (msg.kind === "query") {
+        try {
+          post({ kind: "queryResult", id: msg.id, result: bridge.query(msg.query) });
+        } catch (err) {
+          post({ kind: "queryResult", id: msg.id, error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
       const res = sendCommand({ type: "setSpeed", speed: msg.speed });
       if (!res.ok) {
         post({ kind: "error", errorKey: res.errorKey ?? "errors.cmd.unknown" });
@@ -170,6 +183,13 @@ export function createController(
       const buf = bridge.delta();
       seq += 1;
       post({ kind: "update", seq, view, notifications: res.notifications, buf }, [buf.buffer]);
+      // A command accepted earlier can still fail when applied (e.g. the cash
+      // was spent in between): tell the player.
+      for (const r of res.rejected) {
+        if (r.airline === "P") {
+          post({ kind: "error", errorKey: r.errorKey });
+        }
+      }
       if (res.reports.length > 0) {
         post({ kind: "simReports", reports: res.reports });
       }

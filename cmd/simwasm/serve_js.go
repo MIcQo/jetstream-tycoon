@@ -25,6 +25,9 @@ func serve() {
 	api.Set("homeOptions", js.FuncOf(func(_ js.Value, _ []js.Value) any {
 		return bridge.Guard(session.HomeOptions)
 	}))
+	api.Set("query", js.FuncOf(func(_ js.Value, args []js.Value) any {
+		return bridge.Guard(func() (string, error) { return session.Query(args[0].String()) })
+	}))
 	api.Set("advance", js.FuncOf(func(_ js.Value, args []js.Value) any {
 		return bridge.Guard(func() (string, error) { return session.Advance(args[0].Int()) })
 	}))

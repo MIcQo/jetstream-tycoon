@@ -12,13 +12,14 @@ function sim(loadFails = false) {
   const loads: number[] = [];
   let saves = 0;
   const bridge: SimBridge = {
+    query: (q) => ({ echo: q }),
     homeOptions: () => [{ iso2: "GB", hub: "LHR", nameKey: "country.gb.name", hubCityKey: "city.c1.name", startCashCents: 5 }],
     newGame: () => (view = { tick: 0, day: 0, speed: 1, cashCents: 0 }),
     advance: (ticks) => {
       const tick = view.tick + ticks;
       view = { ...view, tick, day: Math.floor(tick / 24), speed: queuedSpeed ?? view.speed };
       queuedSpeed = undefined;
-      return { view, notifications: [], reports: [] };
+      return { view, notifications: [], rejected: [], reports: [] };
     },
     command: (cmd) => {
       queuedSpeed = cmd.speed as SimView["speed"];

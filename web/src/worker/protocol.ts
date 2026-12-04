@@ -1,3 +1,5 @@
+import type { Command, SimQuery } from "../game/commands";
+
 // Messages between the UI thread and the simulation Worker (TECH_DESIGN §3).
 // `init` and `update` carry a small JSON view plus a MessagePack buffer of entity
 // state (a full snapshot or a delta, see src/world.ts), transferred without a copy.
@@ -72,7 +74,11 @@ export type ToWorker =
   /** Replace the running game with a save from the SaveStore. */
   | { kind: "load"; data: Uint8Array }
   /** Save now (the app is going to the background). */
-  | { kind: "save" };
+  | { kind: "save" }
+  /** A player command; answered with commandResult (validation only, it applies at the next tick). */
+  | { kind: "command"; id: number; cmd: Command }
+  /** A read-only query; answered with queryResult. */
+  | { kind: "query"; id: number; query: SimQuery };
 
 export type FromWorker =
   | { kind: "init"; seq: number; view: SimView; buf: Uint8Array }
@@ -83,4 +89,6 @@ export type FromWorker =
   /** A `load` failed; the previous game, if any, keeps running. */
   | { kind: "loadFailed"; message: string }
   | { kind: "homeOptions"; options: HomeOption[] }
+  | { kind: "commandResult"; id: number; ok: boolean; errorKey?: string }
+  | { kind: "queryResult"; id: number; result?: unknown; error?: string }
   | { kind: "simReports"; reports: SimReport[] };
