@@ -22,7 +22,7 @@ const TicksPerDay = 24
 
 // SchemaVersion is the current save schema version. Bump it with a migrator in
 // sim/save when the shape of State changes.
-const SchemaVersion = 2
+const SchemaVersion = 3
 
 // PlayerID is the human player's airline.
 const PlayerID AirlineID = "P"
@@ -75,6 +75,72 @@ type Airline struct {
 	Status             string    `json:"status"` // ok | warning | distress | liquidation | bankrupt
 	RestructuringsLeft int       `json:"restructuringsLeft"`
 	Hubs               []string  `json:"hubs"` // IATA, sorted
+	// Today is today's money flow by ledger category (Cat*), in cents: income
+	// positive, costs negative. The Economy system closes it into the daily history.
+	Today map[string]int64 `json:"today,omitempty"`
+	// Ops counts today's departures by outcome, for reputation drift.
+	Ops Ops `json:"ops"`
+	// History holds the closed days, oldest first, at most HistoryDays.
+	History []DaySummary `json:"history,omitempty"`
+}
+
+// HistoryDays is how many closed days an airline keeps for the finance charts.
+const HistoryDays = 365
+
+// DaySummary is one closed day of an airline's finances.
+type DaySummary struct {
+	Day            int64            `json:"day"`
+	Flows          map[string]int64 `json:"flows"`          // by ledger category
+	OperatingCents int64            `json:"operatingCents"` // every flow except CatInvest
+	CashCents      int64            `json:"cashCents"`      // at the end of the day
+	NetWorthCents  int64            `json:"netWorthCents"`  // at the end of the day
+	Ops            Ops              `json:"ops"`
+}
+
+// Ops counts an airline's departures in a day.
+type Ops struct {
+	Flights   int `json:"flights"`
+	OnTime    int `json:"onTime"`
+	Delayed   int `json:"delayed"`
+	Cancelled int `json:"cancelled"`
+}
+
+// Airline statuses (TECH_DESIGN §8).
+const (
+	StatusOK          = "ok"
+	StatusWarning     = "warning"
+	StatusDistress    = "distress"
+	StatusLiquidation = "liquidation"
+	StatusBankrupt    = "bankrupt"
+)
+
+// Ledger categories for Airline.Today and the finance charts. CatInvest holds
+// purchases and sales of assets; every other category is operating, and their
+// sum is the day's operating profit.
+const (
+	CatInvest    = "invest"    // buying countries, planes and landing rights; opening and upgrading airports; selling planes
+	CatCountries = "countries" // country upkeep
+	CatAirports  = "airports"  // airport upkeep
+	CatLeases    = "leases"    // yearly landing-rights leases
+	CatPlanes    = "planes"    // plane upkeep
+	CatInterest  = "interest"  // overdraft interest
+	CatTickets   = "tickets"   // ticket revenue
+	CatFuel      = "fuel"      // fuel for flights
+	CatFees      = "fees"      // airport fees paid
+	CatFeeShare  = "feeShare"  // the owner's share of other airlines' fees
+)
+
+// TicksPerYear is the length of a lease year (365 game days).
+const TicksPerYear = 365 * TicksPerDay
+
+// Book changes the airline's cash by cents (negative for a cost) and records it
+// under a ledger category. Every change to an airline's cash goes through Book.
+func (a *Airline) Book(category string, cents int64) {
+	a.CashCents += cents
+	if a.Today == nil {
+		a.Today = map[string]int64{}
+	}
+	a.Today[category] += cents
 }
 
 // Country is the ownership state of a country. Countries absent from the map are unowned.
@@ -89,6 +155,15 @@ type Country struct {
 type Airport struct {
 	IATA  string `json:"iata"`
 	Level int    `json:"level"`
+	// Active means the country owner has opened the airport for operations
+	// (M3.3); an active airport costs upkeep. Lessees need landing rights instead.
+	Active bool `json:"active,omitempty"`
+	// InvestedCents is what owners have spent on upgrades here; half of it counts
+	// toward the owner's net worth.
+	InvestedCents int64 `json:"investedCents,omitempty"`
+	// OwnerDepartedTick is the last tick the country owner had a departure here
+	// (0 = never); the owner's fee share needs one in the last activeServiceDays.
+	OwnerDepartedTick int64 `json:"ownerDepartedTick,omitempty"`
 }
 
 // LandingRight lets a non-owner fly from an airport.
@@ -98,6 +173,8 @@ type LandingRight struct {
 	YearlyLeaseCents int64     `json:"yearlyLeaseCents"`
 	ExpiresTick      int64     `json:"expiresTick"`
 	DeparturesCap    int       `json:"departuresCap"`
+	UsedDay          int64     `json:"usedDay,omitempty"` // day of Used
+	Used             int       `json:"used,omitempty"`    // departures from here on UsedDay
 }
 
 // Plane states.
@@ -125,6 +202,7 @@ type Plane struct {
 	FlightFrom string    `json:"flightFrom,omitempty"`
 	FlightTo   string    `json:"flightTo,omitempty"`
 	DepartTick int64     `json:"departTick,omitempty"`
+	At         string    `json:"at,omitempty"` // IATA where the plane stands when not flying
 }
 
 // Route is a scheduled connection operated by one airline.
@@ -137,6 +215,23 @@ type Route struct {
 	PriceBizCents int64     `json:"priceBizCents"`
 	PlaneIDs      []ID      `json:"planeIds"` // sorted
 	OpenedTick    int64     `json:"openedTick"`
+	Km            int       `json:"km"` // great-circle distance, set when the route opens
+	Today         RouteDay  `json:"today"`
+}
+
+// RouteDay is a route's passenger pools and counters for the current day
+// (TECH_DESIGN §7.4). "Out" is From → To, "Back" is To → From. The Demand system
+// resets it at the start of each day; departures draw from it.
+type RouteDay struct {
+	Day      int64 `json:"day"`     // game day + 1 these pools are for (0 = none yet)
+	PoolOut  int   `json:"poolOut"` // passengers still waiting today
+	PoolBack int   `json:"poolBack"`
+	DepsOut  int   `json:"depsOut"` // scheduled departures still to come today
+	DepsBack int   `json:"depsBack"`
+	Pax      int   `json:"pax"` // boarded today, both directions
+	Seats    int   `json:"seats"`
+	Flights  int   `json:"flights"`
+	Revenue  int64 `json:"revenueCents"`
 }
 
 // Market is the competition on one airport pair.
@@ -210,13 +305,23 @@ type Modifier struct {
 	ExpiresTick int64   `json:"expiresTick"` // 0 = permanent
 }
 
-// Fuel is the global fuel market.
+// Fuel is the global fuel market (TECH_DESIGN §7.0). The price is kept as a
+// factor of the mean, so daily moves of a fraction of a cent are not lost to
+// rounding; costs use MeanCents · Factor and round once.
 type Fuel struct {
-	PriceCents  int64   `json:"priceCents"` // per fuel unit
-	History     []int64 `json:"history"`    // daily prices, oldest first, at most 90
-	ShockLeft   int     `json:"shockLeft"`  // days of the current shock remaining
-	ShockPerDay int64   `json:"shockPerDay"`
+	MeanCents int64     `json:"meanCents"` // mean price per fuel unit, from balance.yaml at new game
+	Factor    float64   `json:"factor"`    // current price / mean
+	History   []float64 `json:"history"`   // daily factors, oldest first, at most FuelHistoryDays
+	Shock     float64   `json:"shock"`     // remaining shock offset (factor), decays linearly
+	ShockStep float64   `json:"shockStep"` // daily decay of Shock
+	ShockLeft int       `json:"shockLeft"` // days until the shock has fully decayed
 }
+
+// FuelHistoryDays is how many daily fuel prices are kept for the chart.
+const FuelHistoryDays = 90
+
+// FuelPrice returns the fuel price per unit in (fractional) cents.
+func (f Fuel) FuelPrice() float64 { return float64(float64(f.MeanCents) * f.Factor) }
 
 // UsedMarket lists second-hand planes for sale.
 type UsedMarket struct {

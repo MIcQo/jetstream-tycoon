@@ -6,14 +6,26 @@ import (
 )
 
 // ErrUnknownType is returned for a command type with no decoder.
-var ErrUnknownType = &Error{Key: "errors.cmd.unknown_type"}
+var ErrUnknownType = newError("errors.cmd.unknown_type")
 
 // ErrMalformed is returned when a command's JSON can't be decoded.
-var ErrMalformed = &Error{Key: "errors.cmd.malformed"}
+var ErrMalformed = newError("errors.cmd.malformed")
 
 // decoders maps each stable wire type name to its decoder. Never rename a key.
 var decoders = map[string]func([]byte) (Command, error){
-	"setSpeed": decodeAs[SetSpeed],
+	"setSpeed":           decodeAs[SetSpeed],
+	"buyCountry":         decodeAs[BuyCountry],
+	"activateAirport":    decodeAs[ActivateAirport],
+	"upgradeAirport":     decodeAs[UpgradeAirport],
+	"leaseLandingRights": decodeAs[LeaseLandingRights],
+	"endLandingRights":   decodeAs[EndLandingRights],
+	"buyPlane":           decodeAs[BuyPlane],
+	"sellPlane":          decodeAs[SellPlane],
+	"assignPlane":        decodeAs[AssignPlane],
+	"unassignPlane":      decodeAs[UnassignPlane],
+	"openRoute":          decodeAs[OpenRoute],
+	"closeRoute":         decodeAs[CloseRoute],
+	"setPrice":           decodeAs[SetPrice],
 }
 
 func decodeAs[T Command](data []byte) (Command, error) {

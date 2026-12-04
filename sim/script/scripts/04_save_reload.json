@@ -5,6 +5,11 @@
   "steps": [
     { "atTick": 0, "command": { "type": "setSpeed", "speed": 4 } },
     { "atTick": 1, "saveReload": true },
+    { "atTick": 2, "command": { "type": "buyPlane", "model": "skylark_50" } },
+    { "atTick": 3, "command": { "type": "activateAirport", "airport": "ITM" } },
+    { "atTick": 4, "command": { "type": "openRoute", "from": "NRT", "to": "ITM" } },
+    { "atTick": 5, "command": { "type": "assignPlane", "plane": "pl2", "route": "rt3" } },
+    { "atTick": 6, "command": { "type": "setPrice", "route": "rt3", "priceCents": 9000 } },
     { "atTick": 337, "saveReload": true },
     { "atTick": 360, "command": { "type": "setSpeed", "speed": 0 } },
     { "atTick": 361, "saveReload": true },

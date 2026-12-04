@@ -18,6 +18,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/content/bundle"
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/save"
+	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
 // View is the UI state view.
@@ -196,7 +197,7 @@ func (s *Session) Command(commandJSON string) string {
 	}
 	c, err := command.Decode([]byte(commandJSON))
 	if err == nil {
-		err = c.Validate(s.engine.State)
+		err = c.Validate(s.engine.CommandCtx(state.PlayerID))
 	}
 	if err != nil {
 		return mustMarshal(CommandResult{ErrorKey: errorKey(err)})

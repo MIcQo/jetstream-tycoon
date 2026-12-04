@@ -1,6 +1,7 @@
 package sim_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/MIcQo/jetstream-tycoon/sim"
@@ -10,7 +11,7 @@ import (
 
 // expectedGoldenHash is the state hash after the scripted game below. Update it
 // only for intentional behaviour changes, and say why in the PR (ADR-0006).
-const expectedGoldenHash = "80a36cbe4f1b8c6203e1f333d5a1b057b071aaa75f4a04b0a2da6706c3033ac6"
+const expectedGoldenHash = "4b4816573a6f65933c4f8580280beefb94b8fd39aed1e018cfbf0fd7add8dfce"
 
 func realBundle(t testing.TB) *bundle.Bundle {
 	t.Helper()
@@ -47,9 +48,12 @@ func TestDeterministicStateHash(t *testing.T) {
 }
 
 func TestSystemsOrder(t *testing.T) {
-	systems := sim.Systems()
-	if len(systems) != 2 || systems[0].Name() != "effects" || systems[1].Name() != "ledger" {
-		t.Fatalf("systems = %v", systems)
+	var names []string
+	for _, sys := range sim.Systems() {
+		names = append(names, sys.Name())
+	}
+	if want := []string{"effects", "fuel", "demand", "flights", "aging", "economy", "leases"}; !slices.Equal(names, want) {
+		t.Fatalf("systems = %v, want %v", names, want)
 	}
 }
 

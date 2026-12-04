@@ -1,0 +1,10 @@
+{
+  "name": "first_route_profit",
+  "game": { "seed": 101, "airlineName": "First Light", "homeCountry": "GB", "difficulty": "normal" },
+  "days": 10,
+  "steps": [
+    { "atTick": 1, "command": { "type": "activateAirport", "airport": "EDI" } },
+    { "atTick": 2, "command": { "type": "openRoute", "from": "LHR", "to": "EDI" } },
+    { "atTick": 3, "command": { "type": "assignPlane", "plane": "pl1", "route": "rt2" } }
+  ]
+}

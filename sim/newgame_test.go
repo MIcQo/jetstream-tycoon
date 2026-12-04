@@ -31,14 +31,14 @@ func testBundle() *bundle.Bundle {
 	}
 	b.World.Countries = []content.Country{
 		{ISO2: "BIG", Stats: content.CountryStats{PriceBase: 40_000_00}},
-		{ISO2: "SML", Stats: content.CountryStats{PriceBase: 10_000_00}},
 		{ISO2: "NON", Stats: content.CountryStats{PriceBase: 1}},
+		{ISO2: "SML", Stats: content.CountryStats{PriceBase: 10_000_00}},
 		{ISO2: "ZRO", Stats: content.CountryStats{PriceBase: 0}},
 	}
 	b.World.Cities = []content.City{{ID: "big_city", Pop: 5_000_000}, {ID: "small_city", Pop: 100_000}, {ID: "sml_city", Pop: 200_000}}
 	b.World.Airports = []content.Airport{
+		{IATA: "BAA", ISO2: "BIG", CityID: "big_city", RunwayFt: 9_000, BaseLevel: 3},
 		{IATA: "BBB", ISO2: "BIG", CityID: "small_city", RunwayFt: 12_000},
-		{IATA: "BAA", ISO2: "BIG", CityID: "big_city", RunwayFt: 9_000},
 		{IATA: "SSS", ISO2: "SML", CityID: "sml_city", RunwayFt: 8_000},
 		{IATA: "ZZZ", ISO2: "ZRO", CityID: "sml_city", RunwayFt: 8_000},
 	}
@@ -61,6 +61,9 @@ func TestNewGameSetup(t *testing.T) {
 		t.Fatalf("player = %+v", p)
 	}
 	// The hub serves the biggest city, even though BBB has the longer runway.
+	if ap := s.Airports["BAA"]; ap == nil || !ap.Active || ap.Level != 3 || len(s.Airports) != 1 {
+		t.Errorf("hub airport state = %+v (%d airports)", ap, len(s.Airports))
+	}
 	if len(p.Hubs) != 1 || p.Hubs[0] != "BAA" {
 		t.Errorf("hubs = %v, want [BAA]", p.Hubs)
 	}
@@ -76,7 +79,7 @@ func TestNewGameSetup(t *testing.T) {
 		pl.DepFactor != 1 || pl.SeatsEco != 50 || pl.SeatsBiz != 0 || pl.State != state.PlaneIdle || s.NextID != 1 {
 		t.Errorf("plane = %+v", pl)
 	}
-	if s.Seed != 7 || s.Difficulty != "hard" || s.Fuel.PriceCents != 80 || len(s.Fuel.History) != 1 || s.Fuel.History[0] != 80 {
+	if s.Seed != 7 || s.Difficulty != "hard" || s.Fuel.MeanCents != 80 || s.Fuel.Factor != 1 || len(s.Fuel.History) != 1 || s.Fuel.History[0] != 1 {
 		t.Errorf("world = seed %d, difficulty %s, fuel %+v", s.Seed, s.Difficulty, s.Fuel)
 	}
 	if e.Data == nil || e.Data.ContentVersion != "ctest" {
@@ -118,22 +121,15 @@ func TestStartCash(t *testing.T) {
 	}
 }
 
-func TestCountryPrice(t *testing.T) {
-	c := content.Country{Stats: content.CountryStats{PriceBase: 1234.4}}
-	if got := sim.CountryPriceCents(c, content.CountryBalance{PriceK: 10}); got != 12344 {
-		t.Errorf("price = %d", got)
-	}
-}
-
 func TestMainAirportTieBreaks(t *testing.T) {
 	b := testBundle()
-	// Same city population: the longer runway wins.
-	b.World.Airports[0].CityID = "big_city"
+	// Same city population: the longer runway wins (Airports[1] is BBB).
+	b.World.Airports[1].CityID = "big_city"
 	if e, _ := sim.NewGame(params("BIG"), b); e.State.Player().Hubs[0] != "BBB" {
 		t.Errorf("runway tie-break: hub %v", e.State.Player().Hubs)
 	}
 	// Same population and runway: the lowest IATA code wins.
-	b.World.Airports[0].RunwayFt = 9_000
+	b.World.Airports[1].RunwayFt = 9_000
 	if e, _ := sim.NewGame(params("BIG"), b); e.State.Player().Hubs[0] != "BAA" {
 		t.Errorf("IATA tie-break: hub %v", e.State.Player().Hubs)
 	}

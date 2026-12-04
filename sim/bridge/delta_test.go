@@ -85,7 +85,7 @@ func TestTrackerSnapshotAndChanges(t *testing.T) {
 	delete(s.Modifiers, "m1")
 	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: state.PlayerID, State: state.PlaneFlying, FlightFrom: "LHR", FlightTo: "CDG", DepartTick: 4, BusyUntil: 6}
 	s.Planes["pl2"] = &state.Plane{ID: "pl2", AirlineID: state.PlayerID, State: state.PlaneIdle}
-	s.Fuel.PriceCents = 90
+	s.Fuel.Factor = 1.1
 
 	d := unpack(t)(tr.Next(s))
 	if d.Full || d.Tick != 5 {
@@ -145,7 +145,7 @@ func TestSessionSnapshotAndDelta(t *testing.T) {
 		t.Fatalf("snapshot = %v", full.Changed)
 	}
 	must(t)(s.Advance(24))
-	if d := unpack(t)(s.Delta()); d.Full || d.Tick != 24 || len(d.Changed["airlines"]) != 1 || len(d.Changed["planes"]) != 0 {
+	if d := unpack(t)(s.Delta()); d.Full || d.Tick != 24 || len(d.Changed["airlines"]) != 1 || len(d.Changed["planes"]) != 1 || len(d.Changed["countries"]) != 0 {
 		t.Errorf("delta after a day = %+v", d)
 	}
 	// A new game resets the baseline, so the next delta is full.

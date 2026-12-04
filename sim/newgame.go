@@ -8,7 +8,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/command"
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
 	"github.com/MIcQo/jetstream-tycoon/sim/content/bundle"
-	"github.com/MIcQo/jetstream-tycoon/sim/detmath"
+	"github.com/MIcQo/jetstream-tycoon/sim/econ"
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
@@ -49,7 +49,7 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 		return nil, ErrDifficulty
 	}
 	w := &data.World
-	home, ok := findCountry(w, p.HomeCountry)
+	home, ok := w.Country(p.HomeCountry)
 	hub := mainAirport(w, p.HomeCountry)
 	if !ok || hub == "" {
 		return nil, ErrHomeCountry
@@ -65,54 +65,27 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 		Color:              PlayerColor,
 		Controller:         "human",
 		Home:               home.ISO2,
-		CashCents:          StartCash(w, home, b.Countries),
+		CashCents:          econ.StartCash(w, home, b.Countries),
 		Reputation:         b.Reputation.Start,
 		CreditScore:        500,
-		Status:             "ok",
+		Status:             state.StatusOK,
 		RestructuringsLeft: b.Finance.Restructurings,
 		Hubs:               []string{hub},
 	}
 	s.Airlines[player.ID] = player
 	s.Countries[home.ISO2] = &state.Country{ISO2: home.ISO2, OwnerID: player.ID}
+	// The home hub is open from the start; its level stays the real-world base level.
+	hubAirport, _ := w.Airport(hub)
+	s.Airports[hub] = &state.Airport{IATA: hub, Level: hubAirport.BaseLevel, Active: true}
 
 	model := starterModel(c.Planes)
 	planeID := s.NewID("pl")
 	s.Planes[planeID] = &state.Plane{
 		ID: planeID, AirlineID: player.ID, ModelID: model.ID, Level: 1,
-		Condition: 1, DepFactor: 1, SeatsEco: model.SeatUnits, State: state.PlaneIdle,
+		Condition: 1, DepFactor: 1, SeatsEco: model.SeatUnits, State: state.PlaneIdle, At: hub,
 	}
-	s.Fuel = state.Fuel{PriceCents: b.Fuel.MeanCentsPerUnit, History: []int64{b.Fuel.MeanCentsPerUnit}}
+	s.Fuel = state.Fuel{MeanCents: b.Fuel.MeanCentsPerUnit, Factor: 1, History: []float64{1}}
 	return engine.New(s, data, Systems()...), nil
-}
-
-func findCountry(w *content.World, iso2 string) (content.Country, bool) {
-	for _, c := range w.Countries {
-		if c.ISO2 == iso2 {
-			return c, true
-		}
-	}
-	return content.Country{}, false
-}
-
-// CountryPriceCents is the purchase price of a country: priceK · priceBase (TECH_DESIGN §7.0).
-func CountryPriceCents(c content.Country, b content.CountryBalance) int64 {
-	return detmath.RoundCents(b.PriceK * c.Stats.PriceBase)
-}
-
-// StartCash is startCash · (maxCountryPrice / homePrice)^exponent, clamped to
-// [min, max] (TECH_DESIGN §7.0). A home country without a price gets the maximum.
-func StartCash(w *content.World, home content.Country, b content.CountryBalance) int64 {
-	homePrice := CountryPriceCents(home, b)
-	if homePrice <= 0 {
-		return b.StartCashMaxCents
-	}
-	var maxPrice int64
-	for _, c := range w.Countries {
-		maxPrice = max(maxPrice, CountryPriceCents(c, b))
-	}
-	ratio := float64(maxPrice) / float64(homePrice)
-	cash := detmath.RoundCents(float64(b.StartCashCents) * detmath.Pow(ratio, b.StartCashExponent))
-	return min(max(cash, b.StartCashMinCents), b.StartCashMaxCents)
 }
 
 // mainAirport is the home country's hub: the airport serving the largest city,
@@ -158,7 +131,7 @@ func HomeOptions(data *bundle.Bundle) []HomeOption {
 		}
 		out = append(out, HomeOption{
 			ISO2: c.ISO2, NameKey: content.CountryNameKey(c.ISO2), Hub: hub.IATA, HubCityKey: content.CityNameKey(hub.CityID),
-			StartCashCents: StartCash(w, c, data.Content.Balance.Countries),
+			StartCashCents: econ.StartCash(w, c, data.Content.Balance.Countries),
 		})
 	}
 	slices.SortFunc(out, func(a, b HomeOption) int { return strings.Compare(a.ISO2, b.ISO2) })

@@ -77,12 +77,13 @@ type System interface {
 // Registered in order: Season → Fuel → AI (emits commands for next tick) → Competition → Demand → Flights
 //   → Aging → Economy → Leases → Loans → Offers → Events → Missions → Tutorial → Milestones → Analytics
 ```
+On the first tick of a day, **every system's `OnDay` runs first** (in registration order), then every `OnTick`. Day-start work (closing yesterday's ledger, today's fuel price, today's passenger pools, lease renewals) is therefore done before the day's first departure, and a departure at a day's first tick is booked to that day (M3).
 
 ### Determinism rules (enforced in CI)
 1. **No Go map iteration in game logic.** Use sorted slices of IDs (`slices.Sorted(maps.Keys(m))`) or ordered containers. A lint rule (custom `go vet` analyzer) flags `range` over maps in `sim/`.
 2. **No `time.Now`, goroutines, `select`, or global `math/rand`** in `sim/`. All time comes from `Tick`.
 3. **Separate RNG streams per system**: `rng = PCG(hash(seed, systemID, tick))`. Adding a new system doesn't change the random numbers of existing ones, which keeps old saves and replays stable.
-4. **Money in int64 cents.** Floats only for factors; results rounded to cents at a single point, with explicit `float64()` conversions to avoid fused multiply-add differences between CPU architectures.
+4. **Money in int64 cents.** Floats only for factors; results rounded to cents at a single point, with explicit `float64()` conversions to avoid fused multiply-add differences between CPU architectures. `tools/simlint` enforces it: every non-constant float multiplication in `sim/` must be the direct argument of a `float64()` conversion. That is the only thing the Go spec guarantees prevents fusing `x*y + z` into one FMA instruction, which arm64 does and amd64 and wasm don't.
 5. **Simulation-affecting remote config is snapshotted into the save** (see §18), so a replay uses the same values.
 6. **CI cross-check**: the same seed + command script runs natively (amd64), as WASM in Node, and on arm64. The final state hashes must match.
 7. **Deterministic math only (`sim/detmath`)**:
@@ -183,6 +184,34 @@ type Airline struct {
 - **New-game screen** (`web/src/ui/NewGame.tsx`): shown when there is no save, when every copy fails to load, or from the HUD. The player enters an airline name (checked with the same 1–40 character rule) and picks a home country and difficulty; the seed is random. Countries come from `sim.homeOptions()`, which lists each country with an airport, its hub and starting cash, so the screen shows exactly what `NewGame` will give. Names are i18n keys in the `world` namespace (`content/i18n/world`), and the list is sorted by the localized name. The default country is the browser language's region, then GB. A new game gets its save ID only once the Worker confirms it with `init`, so a rejected request never redirects the running game's autosaves.
 - A new game (`sim.NewGame`) validates the airline name (1–40 characters), the home country (it must have an airport) and the difficulty. It then gives the player the home country, its **main airport as hub** (largest city served, then longest runway), one starter plane (the cheapest lowest-tier model), and `StartCash` from §7.0.
 
+**Implementation notes (M3)**:
+- **Commands** (`sim/command`) are validated and applied with a `Ctx{State, Data, Airline}`. The acting airline comes from the caller: the bridge always uses the player, and AI controllers will queue with `Engine.EnqueueAs(airlineID, cmd)`. Command JSON never names the airline. Every error key is declared with `newError`, and a test checks that each one has English text in `content/i18n/en.json`.
+- Commands from an airline in liquidation or bankruptcy are rejected (`errors.cmd.airline_inactive`). Purchases never overdraw: cash must cover the price. Only running costs can push cash below zero.
+- **Money** moves only through `Airline.Book(category, cents)`, which updates cash and today's ledger (`Airline.Today`, by category). The Economy system closes the ledger into the daily history (M3.8).
+- **Formulas** shared by commands and systems live in `sim/econ`, so a price the UI shows is exactly the price charged.
+- **Countries** (M3.1): `buyCountry{country}` buys an unowned country at `econ.CountryPrice`. Ownership is exclusive; owned countries change hands only through buyout offers (M8.5).
+- **Airports** (M3.3): the country owner opens an airport with `activateAirport{airport}` (a one-off `activateCostCents` for its current level, from `airport_levels.yaml`). Only active airports cost daily upkeep, and the owner's flights need an active airport; other airlines use landing rights. `upgradeAirport{airport}` raises an active airport by one level (cost = the next level's `upgradeCostCents`, up to level 5). Upgrade spending is kept in `Airport.InvestedCents` for net worth. The home hub starts active at its base level. The level sets passengers/day, route slots and the largest plane tier (`econ.AirportLevel`, `econ.Level`).
+- **Landing rights** (M3.2): `leaseLandingRights{airport}` in a country the airline doesn't own pays the upfront fee plus the first year's lease. Upfront = `countryPrice · share`, where the share runs linearly from `upfrontShareMin` at level 1 to `upfrontShareMax` at level 5 (this is the size scaling). It is never below the level's activation cost, so cheap or empty countries don't give free access. Yearly lease = `yearlyLeaseShare · upfront`. The departures cap is the level's `leasedDeparturesCap`. The **Leases** system (daily, after the day's income) renews each expired lease for another year if the airline can pay; otherwise the rights end, and the player is notified. `endLandingRights{airport}` gives them up at once, with no refund. `econ.HasAccess` combines both kinds of access: an owner with an active airport, or unexpired rights.
+- Notification parameters ending in `Cents` are amounts the UI formats as money.
+- **Planes** (M3.4): `buyPlane{model}` buys at the list price; the plane starts idle and unassigned, with all seats in economy. `sellPlane{plane}` sells an idle plane at `econ.PlaneResale` = `price · (1 + 0.1·(level − 1)) · depFactor · condition` (level 1 has no bonus, so a new plane never sells above its price). `assignPlane{plane, route}` moves an idle plane onto one of the airline's routes, and `unassignPlane{plane}` takes it off; repositioning is instant and free. `command.CanFly` checks the route distance against the model's range and, at both ends, the airport level (≥ the model's minimum, and the level's max tier ≥ the model's tier) and the runway length. Daily plane upkeep is part of the Economy system (M3.8).
+- **Routes** (M3.5): `openRoute{from, to, priceCents?}` needs access at both ends (`econ.HasAccess`), two different airports at least 100 km apart (`econ.MinRouteKm`, as datagen), no route of the same airline on the pair (either direction), and a free route slot at each end: the level's `routeSlots`, counted per airline. Opening is free. Price 0 means the reference fare. Prices must stay within `[ref/10, ref·10]`. `setPrice{route, priceCents}` sets the single price; the business fare follows at `bizMultiplier` until seat classes (M5). `closeRoute{route}` unassigns its planes (one in the air finishes its flight) and drops the market once no airline flies the pair. Landing rights can't be ended while routes use the airport.
+- **Demand** (M3.5, `sim/econ/demand.go`): `BaseDemand` is the §7.0 O–D formula; `Demand` multiplies it by `DemandMods`. A market has two ends, each with its own airport and country modifiers, so the mods are the **geometric mean** of the two endpoint evaluations: a global modifier counts once, and a modifier on one end counts half in log terms. `RefPrice`, `PriceFactor`, `ServiceFactor`, `RepFactor`, `Attractiveness` (economy class, with the `attractiveness` stat for the airline and route) and `Shares` implement the rest of §7.0/§7.1. Demand is only ever computed for routes that exist. The calibration test keeps London–Paris at about 10k passengers a day.
+- **Economy** (M3.8, day start):
+  - The **Aging** system makes every plane a day older and multiplies `depFactor` by `dailyDepreciation`. Wear from flying is applied per flight.
+  - The **Economy** system then closes yesterday for each airline. `Airline.Today` goes into `Airline.History` as a `DaySummary`: flows by category, operating result, closing cash, net worth and ops. The last 365 days are kept for the finance charts.
+  - It applies reputation drift from yesterday's on-time rate, then books today's running costs:
+    - plane upkeep `upkeepDay · (1 + age/maxAge) · (2 − condition)`;
+    - upkeep of **active** airports in owned countries;
+    - upkeep of **idle** owned countries;
+    - overdraft interest (25%/year, daily) on negative cash.
+  - All costs are scaled by the `upkeep` stat.
+  - A country is idle when it was bought more than `activeServiceDays` ago and its owner has had no departure from any of its airports in that time (`econ.CountryIdle`). This is the "owning idle countries costs money" rule. Without it, the home country's upkeep (≈$450k a day for the UK) would swamp any starter network.
+  - The M0 ledger stub is gone.
+- **Ledger categories**: `invest` holds purchases and sales of assets (countries, planes, airport activation and upgrades, landing-rights upfront fees). Every other category is operating: tickets, fuel, fees, fee share, plane, airport and country upkeep, yearly leases and interest. Their sum is the day's operating result (`DaySummary.OperatingCents`).
+- **Net worth** (`econ.NetWorth`): cash + plane resale values + 0.8 · price of owned countries + 0.5 · upgrade spending at airports in owned countries − loan balances.
+- The modifier-pruning system moved from `sim/effects` to `sim/systems/modifiers` (still named `effects`), so `effects` is a pure library that `econ` can use.
+- **Distances** (M3.4): `econ.RouteKm` is the great-circle distance in whole km from `detmath.GreatCircleKm`, which uses deterministic `Sin`, `Cos` and `Asin` (only `+ − × ÷` and `Sqrt`, fixed-length series, products wrapped in `float64()`). A test checks it gives the same rounded km as datagen for every precomputed candidate pair, and `testdata/trig.txt` pins the bits across architectures.
+
 **Airport levels and access**:
 - Every airport has a real-world `baseLevel` from datagen: OurAirports `large_airport` = 3, `medium_airport` = 2.
 - An airport in an **unowned** country, or one leased by non-owners, runs at `level = baseLevel`.
@@ -237,7 +266,7 @@ These are starting values; all coefficients live in `content/balance.yaml`. Mone
 | Condition decay | per flight hour `−0.0002 · (1 + ageDays/maxAgeDays)`; overhaul restores to 1.0 (cost `0.08·price`, 5 days downtime) |
 | Maintenance / day | `upkeepDay · (1 + ageDays/maxAgeDays) · (2 − condition)` |
 | Resale value | `price · (1 + 0.1·level) · depFactor · condition`, where `depFactor` is multiplied **daily** by the constant `dailyDep = 0.88^(1/365)` (stored as a literal in content) |
-| Fuel price (daily) | `p' = p + θ(μ − p) + σ·μ·Z + shock`, θ = 0.05, σ = 0.02, `Z` = Irwin–Hall normal; shock chance 1%/day, size ±U(20%, 60%)·μ, decaying linearly over 20 days; `p` clamped to `[0.4μ, 3μ]` |
+| Fuel price (daily) | `p' = p + θ(μ − p) + σ·μ·Z + shock`, θ = 0.05, σ = 0.02, `Z` = Irwin–Hall normal; shock chance 1%/day, size ±U(20%, 60%)·μ, decaying linearly over 20 days; `p` clamped to `[0.4μ, 3μ]`. Kept as a factor `f = p/μ` (`state.Fuel.Factor`, μ snapshotted in `Fuel.MeanCents`): `f' = f + θ((1 + shock) − f) + σZ + Δshock`, so the base reverts to the mean while the shock decays on its own. 90 daily factors are kept for the chart |
 | Loan rate (annual) | `baseRate + spread(creditScore)`: ≥ 800 → +1%; 650–799 → +3%; 500–649 → +6%; 350–499 → +10%; < 350 → no new loans |
 | Loan instalment (weekly) | annuity `P·r / (1 − (1+r)^−n)`, `r = annual/52`, `(1+r)^n` by repeated multiplication |
 | Overdraft | negative cash accrues 25%/year, charged daily |
@@ -283,6 +312,15 @@ Demand is calculated per **day**, while flights depart per **tick**. The two are
 6. Load factor, revenue and `route_daily` analytics are summed per day from the actual boardings.
 
 Demand is calculated **only for routes that exist** (and connecting pairs through hubs), cached per day, and recalculated on demand for previews. It is never computed for all ~500k airport pairs.
+
+**Implementation (M3.6)**, with one fare class and no connections or background carriers yet (M5, M6):
+- The **Demand** system (`sim/systems/demand`) sets `Route.Today` at day start: market shares by attractiveness (stored in `Market.LastShares`), then per direction `pool = min(round(D/2 · share), seats offered)`. The seats and departures come from `econ.Schedule`, which simulates each plane's legs for the day as if every flight went to plan. A route without today's pools gets pools for the rest of the day, pro rata, on its next tick. That happens when it is opened mid-day, on the first day, or when a plane command marks it stale. A mid-day recompute keeps the day's counters.
+- The **Flights** system (`sim/systems/flights`) walks planes in ID order every tick. It lands those due (`At` = destination). An idle plane on a route departs from where it stands, or from the route's start if it stands elsewhere. A departure needs access at both ends, neither airport closed (`airportClosed`), the route not suspended (`routeSuspended`), and, for a lessee, a free slot in the day's departures cap (`LandingRight.Used`).
+- Each departure draws three numbers from its own stream (`rng.For(seed, "flights", tick, planeID)`): success, delay vs. cancel, and delay length (1–3 ticks). `pSuccess = reliability(model, level) · (1 − w + w·condition) · reliability mods`.
+  - It boards `min(seats, ceil(pool / departures left))`.
+  - A **cancellation** costs reputation −1. The plane stays on the ground for the slot. Half of the boarded passengers go back to the pool, and nothing is paid.
+  - Otherwise it books ticket revenue (×`revenue` mods, ×0.5 if delayed), fuel (`km · burn · (1 − efficiency) · fuel price · fuelPrice mods`) and the origin airport's fees. Fees are ×1.5 for a lessee; the owner gets 30% of a lessee's fees if the owner has departed from that airport itself within `activeServiceDays` (`Airport.OwnerDepartedTick`). It also applies condition wear, reputation −0.2 if delayed, and `Airline.Ops` / `Route.Today` counters.
+  - The plane is busy until `depart + leg + delay + turnaround`.
 
 ### 7.2 Content files added
 `seasons.yaml`, `holidays.yaml` (by game-calendar dates), `competitors.yaml` (background carriers: name parts per region, behaviour profiles), `ai_personalities.yaml`, `difficulty.yaml`, `airline_names.yaml`, `missions/*.yaml` (templates: goal expression, parameter pickers, deadline, reward, penalty), `tutorial.yaml` (steps: textKey, highlight UI ID, `completeWhen` expression), `ads.yaml` (rewarded reward definitions as Effects/Actions).
@@ -396,6 +434,7 @@ Restructuring: all debt becomes one loan (10 years, high rate); the lowest-value
   - On start-up the newest save is continued. If its newest copy fails to load (`loadFailed`), the next older copy is tried. If every copy fails, a new game starts and the old copies are kept. The next revision is numbered above every kept one, so a corrupt copy is never overwritten in place.
   - `deviceId` is a UUIDv7 created on first use and kept in the same store; `saveId` is a UUIDv7 per new game. `summary.netWorth` joins the metadata with the finance systems (M3).
 - Old saves are upgraded on load by versioned Go migrator funcs inside the simulation.
+  - Bump `SchemaVersion` (with a migrator and a fixture) when a field changes meaning or type. A purely **additive** field whose zero value is a correct default needs no bump: older saves decode with the zero value, and `state.New` initialises every map.
 
 ## 10. Accounts and auth (server)
 - **Guest**: on first launch the device generates `deviceId` and `localUserId`, and the game is fully playable offline. The first time it goes online, it registers `POST /auth/guest` → anonymous user + tokens.
@@ -617,6 +656,9 @@ The server is stateless, so it scales horizontally.
 ## 15. Testing
 - Simulation: formula unit tests, golden tests (seed + commands → state hash), and the balance bot over 5 game years.
   - Golden scripts (`sim/script/scripts/*.json`) declare the new-game choices, the days to run and timed steps. A step queues a command or, with `saveReload`, saves and continues from the loaded save. They run natively and as WASM (`make determinism`).
+  - Scenario scripts check outcomes as well as hashes, through `script.Play`, which returns the final game and any rejected commands:
+    - `first_route_profit` is the M3 exit check. A UK starter kit opens LHR–EDI with its one plane, and every day from day 1 has a positive operating result.
+    - `overextended` spends its cash on unused assets. It loses money every day, goes into overdraft once its home country is idle, and pays interest.
   - `save_reload` is the M2 exit check: a 30-day game at 4x with save round trips. A test also reruns every script with a save and reload at the start of each day and requires the same day hashes.
   - Save compatibility: every schema version has a committed save in `sim/save/testdata/schemaN.save` that must still load, and every older version has a migrator. Bumping `SchemaVersion` without both fails CI.
 - Content validator in CI: IDs, references, chances sum to 1, expressions compile.

@@ -7,5 +7,10 @@
     "difficulty": "hard"
   },
   "days": 90,
-  "steps": []
+  "steps": [
+    { "atTick": 30, "command": { "type": "buyCountry", "country": "MS" } },
+    { "atTick": 31, "command": { "type": "activateAirport", "airport": "BOS" } },
+    { "atTick": 50, "command": { "type": "upgradeAirport", "airport": "BOS" } },
+    { "atTick": 60, "command": { "type": "leaseLandingRights", "airport": "AXA" } }
+  ]
 }

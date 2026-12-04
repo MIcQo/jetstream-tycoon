@@ -158,8 +158,31 @@ func TestMigrate(t *testing.T) {
 		}
 	}
 	st = map[string]any{}
-	if err := save.Migrate(st, 1); err != nil || st["version"] != 2 {
+	if err := save.Migrate(st, 1); err != nil || st["version"] != state.SchemaVersion {
 		t.Errorf("v1 without cash: %v %v", err, st)
+	}
+}
+
+func TestMigrateV2FuelToFactor(t *testing.T) {
+	for name, tc := range map[string]struct {
+		fuel any
+		mean int64
+	}{
+		"start price": {map[string]any{"priceCents": int8(90), "history": []any{int8(90)}}, 90},
+		"no fuel":     {nil, 80},
+		"zero price":  {map[string]any{"priceCents": int8(0)}, 80},
+	} {
+		st := map[string]any{"fuel": tc.fuel}
+		if err := save.Migrate(st, 2); err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		f := st["fuel"].(map[string]any)
+		if f["meanCents"] != tc.mean || f["factor"] != 1.0 || len(f["history"].([]any)) != 1 {
+			t.Errorf("%s: fuel = %v", name, f)
+		}
+	}
+	if err := save.Migrate(map[string]any{"fuel": map[string]any{"priceCents": "x"}}, 2); err == nil {
+		t.Error("bad fuel price migrated")
 	}
 }
 

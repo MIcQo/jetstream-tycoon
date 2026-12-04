@@ -10,8 +10,11 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
-// System is one game mechanic. Systems run in registration order every tick, and
-// OnDay runs (after OnTick) on the first tick of each game day.
+// System is one game mechanic. Systems run in registration order every tick. On
+// the first tick of each game day, every system's OnDay runs first (in the same
+// order), then every OnTick: day-start work such as closing yesterday's ledger,
+// today's fuel price and today's passenger pools is done before the day's first
+// departures.
 type System interface {
 	Name() string
 	OnTick(c *TickCtx)
@@ -46,8 +49,14 @@ func (c *TickCtx) Notify(key string, params map[string]string) {
 
 // Rejection records a command that failed validation.
 type Rejection struct {
-	Type     string `json:"type"`
-	ErrorKey string `json:"errorKey"`
+	Airline  state.AirlineID `json:"airline"`
+	Type     string          `json:"type"`
+	ErrorKey string          `json:"errorKey"`
+}
+
+type queued struct {
+	airline state.AirlineID
+	cmd     command.Command
 }
 
 // Output is everything produced by Advance.
@@ -61,7 +70,7 @@ type Engine struct {
 	State   *state.State
 	Data    *bundle.Bundle
 	systems []System
-	queue   []command.Command
+	queue   []queued
 }
 
 // New creates an engine over a state and the content it was created with.
@@ -70,9 +79,17 @@ func New(s *state.State, data *bundle.Bundle, systems ...System) *Engine {
 	return &Engine{State: s, Data: data, systems: systems}
 }
 
-// Enqueue adds a command to be applied, in FIFO order, at the next tick boundary.
-func (e *Engine) Enqueue(c command.Command) {
-	e.queue = append(e.queue, c)
+// Enqueue adds a player command to be applied, in FIFO order, at the next tick boundary.
+func (e *Engine) Enqueue(c command.Command) { e.EnqueueAs(state.PlayerID, c) }
+
+// EnqueueAs adds a command issued by an airline (the player or an AI airline).
+func (e *Engine) EnqueueAs(airline state.AirlineID, c command.Command) {
+	e.queue = append(e.queue, queued{airline: airline, cmd: c})
+}
+
+// CommandCtx returns the context a command issued by airline is validated in.
+func (e *Engine) CommandCtx(airline state.AirlineID) *command.Ctx {
+	return &command.Ctx{State: e.State, Data: e.Data, Airline: airline}
 }
 
 // Advance applies queued commands at the current tick boundary, then runs n ticks.
@@ -84,28 +101,34 @@ func (e *Engine) Advance(n int) Output {
 	for i := 0; i < n; i++ {
 		e.State.Tick++
 		dayStart := e.State.Tick%state.TicksPerDay == 0
-		for _, sys := range e.systems {
-			ctx := &TickCtx{State: e.State, Data: e.Data, system: sys.Name(), notifications: &out.Notifications}
-			sys.OnTick(ctx)
-			if dayStart {
-				sys.OnDay(ctx)
+		if dayStart {
+			for _, sys := range e.systems {
+				sys.OnDay(e.ctx(sys, &out))
 			}
+		}
+		for _, sys := range e.systems {
+			sys.OnTick(e.ctx(sys, &out))
 		}
 	}
 	return out
 }
 
+func (e *Engine) ctx(sys System, out *Output) *TickCtx {
+	return &TickCtx{State: e.State, Data: e.Data, system: sys.Name(), notifications: &out.Notifications}
+}
+
 func (e *Engine) applyQueued(out *Output) {
-	for _, c := range e.queue {
-		if err := c.Validate(e.State); err != nil {
+	for _, q := range e.queue {
+		ctx := e.CommandCtx(q.airline)
+		if err := q.cmd.Validate(ctx); err != nil {
 			key := "errors.cmd.unknown"
 			if ce, ok := err.(*command.Error); ok { //nolint:errorlint // command errors are never wrapped
 				key = ce.Key
 			}
-			out.Rejected = append(out.Rejected, Rejection{Type: c.Type(), ErrorKey: key})
+			out.Rejected = append(out.Rejected, Rejection{Airline: q.airline, Type: q.cmd.Type(), ErrorKey: key})
 			continue
 		}
-		c.Apply(e.State)
+		q.cmd.Apply(ctx)
 	}
 	e.queue = e.queue[:0]
 }
