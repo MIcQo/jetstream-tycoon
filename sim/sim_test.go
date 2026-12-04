@@ -11,7 +11,7 @@ import (
 
 // expectedGoldenHash is the state hash after the scripted game below. Update it
 // only for intentional behaviour changes, and say why in the PR (ADR-0006).
-const expectedGoldenHash = "4b4816573a6f65933c4f8580280beefb94b8fd39aed1e018cfbf0fd7add8dfce"
+const expectedGoldenHash = "00b5938e3746df6683d643e679578281232852426d2caa10936568ff8a4edb38"
 
 func realBundle(t testing.TB) *bundle.Bundle {
 	t.Helper()
@@ -52,7 +52,7 @@ func TestSystemsOrder(t *testing.T) {
 	for _, sys := range sim.Systems() {
 		names = append(names, sys.Name())
 	}
-	if want := []string{"effects", "season", "fuel", "competition", "demand", "flights", "aging", "economy", "leases"}; !slices.Equal(names, want) {
+	if want := []string{"effects", "season", "fuel", "competition", "demand", "flights", "aging", "usedmarket", "economy", "leases"}; !slices.Equal(names, want) {
 		t.Fatalf("systems = %v, want %v", names, want)
 	}
 }

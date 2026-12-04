@@ -94,6 +94,17 @@ export interface Route {
 
 export interface WorldMarket {
   fuel: { meanCents: number; factor: number; history: number[] | null };
+  usedMarket?: { refreshTick: number; offers: PlaneOffer[] | null };
+}
+
+/** A second-hand plane for sale (sim/state.PlaneOffer). */
+export interface PlaneOffer {
+  id: string;
+  modelId: string;
+  level: number;
+  ageDays: number;
+  condition: number;
+  priceCents: number;
 }
 
 function coll<T>(w: World | undefined, name: string): Record<string, T> {

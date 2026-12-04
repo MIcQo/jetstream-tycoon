@@ -12,6 +12,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/modifiers"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/season"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/usedmarket"
 )
 
 // Systems returns the registered systems in their fixed execution order
@@ -25,6 +26,7 @@ func Systems() []engine.System {
 		demand.System{},      // day start: market shares and today's passenger pools
 		flights.System{},     // every tick: land, then depart with all accounting
 		aging.System{},       // day start: planes a day older and depreciated
+		usedmarket.System{},  // weekly: a new list of second-hand planes
 		economy.System{},     // day start: close yesterday, reputation drift, today's upkeep
 		leases.System{},      // after the day's income: renew or end landing rights
 	}

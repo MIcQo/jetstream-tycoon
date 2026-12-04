@@ -75,7 +75,7 @@ type System interface {
     OnDay(c *TickCtx)
 }
 // Registered in order: Season → Fuel → AI (emits commands for next tick) → Competition → Demand → Flights
-//   → Aging → Economy → Leases → Loans → Offers → Events → Missions → Tutorial → Milestones → Analytics
+//   → Aging → UsedMarket → Economy → Leases → Loans → Offers → Events → Missions → Tutorial → Milestones → Analytics
 ```
 On the first tick of a day, **every system's `OnDay` runs first** (in registration order), then every `OnTick`. Day-start work (closing yesterday's ledger, today's fuel price, today's passenger pools, lease renewals) is therefore done before the day's first departure, and a departure at a day's first tick is booked to that day (M3).
 
@@ -271,6 +271,7 @@ These are starting values; all coefficients live in `content/balance.yaml`. Mone
 | Condition decay | per flight hour `−0.0002 · (1 + ageDays/maxAgeDays)`; overhaul restores to 1.0 (cost `0.08·price`, 5 days downtime). **Implementation (M6.3):** `overhaulPlane{plane}` (idle plane, condition < 1) books the cost under planes, keeps the plane on its route and grounds it as `overhaul` for `overhaulDays`; Flights sets condition to 1 when it returns. Past `maxAgeDays` a plane is unsafe: its success chance × `overAgeReliability` (0.6). |
 | Maintenance / day | `upkeepDay · (1 + ageDays/maxAgeDays) · (2 − condition)` |
 | Resale value | `price · (1 + 0.1·level) · depFactor · condition`, where `depFactor` is multiplied **daily** by the constant `dailyDep = 0.88^(1/365)` (stored as a literal in content) |
+| Used market (M6.4) | The `usedmarket` system (after `aging`) replaces the list every `usedMarket.refreshDays` (7) with `offers` (8) planes: a uniform model, age `U(ageMin, ageMax)·maxAgeDays`, condition `U(conditionMin, conditionMax)`, level 1, `depFactor = dailyDep^age`, asking price `resale · markup` (1.15). Four draws per offer from the system's stream. A sold plane is listed too (`s<planeId>`, same price rule), keeping at most `maxOffers`, oldest dropped. `buyUsedPlane{offer}` takes the plane as listed (all seats economy) |
 | Fuel price (daily) | `p' = p + θ(μ − p) + σ·μ·Z + shock`, θ = 0.05, σ = 0.02, `Z` = Irwin–Hall normal; shock chance 1%/day, size ±U(20%, 60%)·μ, decaying linearly over 20 days; `p` clamped to `[0.4μ, 3μ]`. Kept as a factor `f = p/μ` (`state.Fuel.Factor`, μ snapshotted in `Fuel.MeanCents`): `f' = f + θ((1 + shock) − f) + σZ + Δshock`, so the base reverts to the mean while the shock decays on its own. 90 daily factors are kept for the chart |
 | Loan rate (annual) | `baseRate + spread(creditScore)`: ≥ 800 → +1%; 650–799 → +3%; 500–649 → +6%; 350–499 → +10%; < 350 → no new loans |
 | Loan instalment (weekly) | annuity `P·r / (1 − (1+r)^−n)`, `r = annual/52`, `(1+r)^n` by repeated multiplication |

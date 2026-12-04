@@ -74,7 +74,7 @@ flowchart LR
   CMD["Command queue<br/>player + AI"] --> T{{"Tick = 1 game hour"}}
   T --> S1[Season] --> S2[Fuel] --> AI["AI controllers<br/>utility AI, staggered"]
   AI --> S3[Competition] --> S4[Demand]
-  S4 --> S5[Flights] --> S6[Aging] --> S7[Economy] --> S8[Leases]
+  S4 --> S5[Flights] --> S6[Aging] --> S6b[UsedMarket] --> S7[Economy] --> S8[Leases]
   S8 --> S9[Loans] --> OF[Offers] --> S10[Events] --> S11[Missions] --> S12[Tutorial]
   S12 --> S13[Milestones] --> S14[Analytics]
   AI -. "commands for next tick" .-> CMD

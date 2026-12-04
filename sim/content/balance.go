@@ -16,6 +16,19 @@ type Balance struct {
 	Finance     FinanceBalance     `json:"finance"`
 	Competition CompetitionBalance `json:"competition"`
 	Hubs        HubBalance         `json:"hubs"`
+	UsedMarket  UsedMarketBalance  `json:"usedMarket"`
+}
+
+// UsedMarketBalance: the second-hand plane market (VISION: plane aging).
+type UsedMarketBalance struct {
+	Offers       int     `json:"offers"`      // planes listed at each refresh
+	MaxOffers    int     `json:"maxOffers"`   // with planes sold into the market
+	RefreshDays  int     `json:"refreshDays"` // the list is replaced this often
+	Markup       float64 `json:"markup"`      // asking price = resale value · markup
+	AgeMin       float64 `json:"ageMin"`      // of maxAgeDays
+	AgeMax       float64 `json:"ageMax"`
+	ConditionMin float64 `json:"conditionMin"`
+	ConditionMax float64 `json:"conditionMax"`
 }
 
 // HubBalance: who may designate a hub and how many (VISION: hubs).

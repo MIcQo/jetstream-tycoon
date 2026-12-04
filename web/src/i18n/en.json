@@ -177,6 +177,9 @@
   "panel.fleet.empty": "No planes.",
   "panel.fleet.buy": "Buy a plane",
   "panel.fleet.buy_model": "Buy",
+  "panel.fleet.used": "Used planes",
+  "panel.fleet.used_empty": "No used planes for sale. New offers arrive every week.",
+  "panel.fleet.used_detail": "{days, plural, one {# day} other {# days}} old · {condition} condition · {price}",
   "panel.fleet.model_detail": "{seats} seats · {range} km · tier {tier} · {upkeep} a day",
   "panel.finance.cash": "Cash",
   "panel.finance.net_worth": "Net worth (yesterday)",
@@ -204,6 +207,7 @@
   "errors.cmd.not_hub": "That airport is not your hub.",
   "errors.cmd.last_hub": "You need at least one hub.",
   "errors.cmd.overhaul_not_needed": "The plane is already in perfect condition.",
+  "errors.cmd.unknown_offer": "That plane is no longer for sale.",
   "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
   "errors.cmd.same_seat_config": "The plane already has that layout.",
   "notifications.competitor.undercut": "Rivals undercut your fares on {from}–{to}."

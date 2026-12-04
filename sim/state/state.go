@@ -378,6 +378,7 @@ type PlaneOffer struct {
 	Level      int     `json:"level"`
 	AgeDays    int     `json:"ageDays"`
 	Condition  float64 `json:"condition"`
+	DepFactor  float64 `json:"depFactor"`
 	PriceCents int64   `json:"priceCents"`
 }
 

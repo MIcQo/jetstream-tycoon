@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
+	"github.com/MIcQo/jetstream-tycoon/sim/detmath"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
@@ -89,8 +90,65 @@ func (x SellPlane) Apply(c *Ctx) {
 	p := c.State.Planes[x.Plane]
 	m, _ := c.Data.Content.Plane(p.ModelID)
 	detach(c.State, p)
-	c.Actor().Book(state.CatInvest, econ.PlaneResale(m, p))
+	resale := econ.PlaneResale(m, p)
+	c.Actor().Book(state.CatInvest, resale)
 	delete(c.State.Planes, x.Plane)
+	// The plane goes on the used market, oldest listing dropped when full.
+	um := &c.State.UsedMarket
+	um.Offers = append(um.Offers, state.PlaneOffer{
+		ID: "s" + x.Plane, ModelID: p.ModelID, Level: p.Level, AgeDays: p.AgeDays, Condition: p.Condition, DepFactor: p.DepFactor,
+		PriceCents: detmath.RoundCents(float64(float64(resale) * c.Data.Content.Balance.UsedMarket.Markup)),
+	})
+	if n := c.Data.Content.Balance.UsedMarket.MaxOffers; len(um.Offers) > n {
+		um.Offers = um.Offers[len(um.Offers)-n:]
+	}
+}
+
+// ErrUnknownOffer: the used-market offer is gone (bought or refreshed).
+var ErrUnknownOffer = newError("errors.cmd.unknown_offer")
+
+// BuyUsedPlane buys a plane from the used market at its asking price. It keeps
+// its model, level, age, condition and depreciation; all seats are economy.
+type BuyUsedPlane struct {
+	Offer state.ID `json:"offer"`
+}
+
+// Type implements Command.
+func (BuyUsedPlane) Type() string { return "buyUsedPlane" }
+
+func findOffer(s *state.State, id state.ID) int {
+	return slices.IndexFunc(s.UsedMarket.Offers, func(o state.PlaneOffer) bool { return o.ID == id })
+}
+
+// Validate implements Command.
+func (x BuyUsedPlane) Validate(c *Ctx) error {
+	a, err := active(c)
+	if err != nil {
+		return err
+	}
+	i := findOffer(c.State, x.Offer)
+	if i < 0 {
+		return ErrUnknownOffer
+	}
+	if _, ok := c.Data.Content.Plane(c.State.UsedMarket.Offers[i].ModelID); !ok {
+		return ErrUnknownModel
+	}
+	return afford(a, c.State.UsedMarket.Offers[i].PriceCents)
+}
+
+// Apply implements Command.
+func (x BuyUsedPlane) Apply(c *Ctx) {
+	um := &c.State.UsedMarket
+	i := findOffer(c.State, x.Offer)
+	o := um.Offers[i]
+	um.Offers = slices.Delete(um.Offers, i, i+1)
+	m, _ := c.Data.Content.Plane(o.ModelID)
+	c.Actor().Book(state.CatInvest, -o.PriceCents)
+	id := c.State.NewID("pl")
+	c.State.Planes[id] = &state.Plane{
+		ID: id, AirlineID: c.Airline, ModelID: o.ModelID, Level: o.Level, AgeDays: o.AgeDays,
+		Condition: o.Condition, DepFactor: o.DepFactor, SeatsEco: econ.PlaneSeatUnits(m, o.Level), State: state.PlaneIdle,
+	}
 }
 
 // AssignPlane puts an idle plane on one of the airline's routes, moving it off

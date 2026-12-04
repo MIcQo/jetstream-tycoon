@@ -75,7 +75,8 @@ func validBalance() content.Balance {
 			CreditTiers: []content.CreditTier{{MinScore: 800, Spread: 0.01}, {MinScore: 350, Spread: 0.1}, {MinScore: 0, Spread: 0.1, NoLoans: true}}},
 		Competition: content.CompetitionBalance{PriceAdjust: 0.1, UndercutShare: 0.6, UndercutDays: 7, UndercutMin: 0.05, UndercutMax: 0.1,
 			UndercutChance: 0.5, PriceNoise: 0.1, PriceSpread: 0.15, QualityMin: 0.85, QualityMax: 1.1, SmallMarketPax: 300, BigMarketPax: 3000, MinWeight: 0.25},
-		Hubs: content.HubBalance{MinLevel: 3, MaxHubs: 2, DesignateCents: 200_000_000},
+		Hubs:       content.HubBalance{MinLevel: 3, MaxHubs: 2, DesignateCents: 200_000_000},
+		UsedMarket: content.UsedMarketBalance{Offers: 8, MaxOffers: 16, RefreshDays: 7, Markup: 1.15, AgeMin: 0.1, AgeMax: 0.8, ConditionMin: 0.55, ConditionMax: 0.95},
 	}
 }
 

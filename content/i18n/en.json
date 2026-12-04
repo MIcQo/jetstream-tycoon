@@ -61,6 +61,7 @@
   "errors.cmd.not_hub": "That airport is not your hub.",
   "errors.cmd.last_hub": "You need at least one hub.",
   "errors.cmd.overhaul_not_needed": "The plane is already in perfect condition.",
+  "errors.cmd.unknown_offer": "That plane is no longer for sale.",
   "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
   "errors.cmd.same_seat_config": "The plane already has that layout.",
   "notifications.competitor.undercut": "Rivals undercut your fares on {from}–{to}."

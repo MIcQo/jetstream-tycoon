@@ -1,4 +1,4 @@
-import { player, PLAYER, planes, routes, sorted } from "../../game/entities";
+import { player, PLAYER, planes, routes, sorted, worldMarket } from "../../game/entities";
 import { useStore } from "../../game/store";
 import { Action } from "../Action";
 import { useUi } from "../context";
@@ -10,6 +10,7 @@ export function FleetTab() {
   const world = useStore(game.store, (s) => s.world);
   const catalog = useStore(game.store, (s) => s.catalog);
   const mine = sorted(planes(world)).filter((p) => p.airlineId === PLAYER);
+  const used = worldMarket(world)?.usedMarket?.offers ?? [];
   const name = (id: string) => t(catalog?.planes.find((m) => m.id === id)?.nameKey ?? id);
   return (
     <div class="panel-body">
@@ -44,6 +45,27 @@ export function FleetTab() {
             </li>
           ))}
         </ul>
+      </Section>
+      <Section title={t("panel.fleet.used")}>
+        {used.length === 0 ? (
+          <p class="hint">{t("panel.fleet.used_empty")}</p>
+        ) : (
+          <ul class="cards" data-testid="used-market">
+            {used.map((o) => (
+              <li key={o.id} class="card">
+                <strong>{name(o.modelId)}</strong>
+                <small>
+                  {t("panel.fleet.used_detail", {
+                    days: o.ageDays,
+                    condition: percent(o.condition, locale),
+                    price: formatMoney(o.priceCents, locale),
+                  })}
+                </small>
+                <Action cmd={{ type: "buyUsedPlane", offer: o.id }} label={t("panel.fleet.buy_model")} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Section>
     </div>
   );

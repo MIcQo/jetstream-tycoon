@@ -253,6 +253,16 @@ func (v *checker) balance(b Balance) {
 	v.integer("balance.hubs.minLevel", int64(h.MinLevel), 1, 5)
 	v.integer("balance.hubs.maxHubs", int64(h.MaxHubs), 1, 20)
 	v.integer("balance.hubs.designateCents", h.DesignateCents, 0, 1_000_000_000_00)
+
+	u := b.UsedMarket
+	v.integer("balance.usedMarket.offers", int64(u.Offers), 0, 100)
+	v.integer("balance.usedMarket.maxOffers", int64(u.MaxOffers), int64(u.Offers), 200)
+	v.integer("balance.usedMarket.refreshDays", int64(u.RefreshDays), 1, 365)
+	v.num("balance.usedMarket.markup", u.Markup, 0.5, 3)
+	v.num("balance.usedMarket.ageMin", u.AgeMin, 0, 2)
+	v.num("balance.usedMarket.ageMax", u.AgeMax, u.AgeMin, 2)
+	v.num("balance.usedMarket.conditionMin", u.ConditionMin, 0.1, 1)
+	v.num("balance.usedMarket.conditionMax", u.ConditionMax, u.ConditionMin, 1)
 }
 
 // creditTiers must cover scores 0..1000: descending MinScore ending at 0, with

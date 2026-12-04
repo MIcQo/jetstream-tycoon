@@ -158,3 +158,51 @@ func TestCanFlyUnknownAirportAndModel(t *testing.T) {
 		}
 	}
 }
+
+func TestUsedMarket(t *testing.T) {
+	s, b := world(t)
+	m, _ := b.Content.Plane("skylark_50")
+	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: state.PlayerID, ModelID: m.ID, Level: 1, AgeDays: 400, Condition: 0.8, DepFactor: 0.9, SeatsEco: m.SeatUnits, State: state.PlaneIdle}
+	resale := econ.PlaneResale(m, s.Planes["pl1"])
+	if err := run(s, b, state.PlayerID, command.SellPlane{Plane: "pl1"}); err != nil {
+		t.Fatal(err)
+	}
+	offers := s.UsedMarket.Offers
+	if len(offers) != 1 || offers[0].ID != "spl1" || offers[0].AgeDays != 400 || offers[0].PriceCents <= resale {
+		t.Fatalf("sold plane on the market: %+v (resale %d)", offers, resale)
+	}
+	if err := run(s, b, state.PlayerID, command.BuyUsedPlane{Offer: "nope"}); !errors.Is(err, command.ErrUnknownOffer) {
+		t.Errorf("unknown offer: %v", err)
+	}
+	s.Airlines["A1"].CashCents = offers[0].PriceCents - 1
+	if err := run(s, b, "A1", command.BuyUsedPlane{Offer: "spl1"}); !errors.Is(err, command.ErrInsufficientCash) {
+		t.Errorf("short of cash: %v", err)
+	}
+	s.Airlines["A1"].CashCents = offers[0].PriceCents
+	if err := run(s, b, "A1", command.BuyUsedPlane{Offer: "spl1"}); err != nil {
+		t.Fatal(err)
+	}
+	var got *state.Plane
+	for _, p := range s.Planes {
+		got = p
+	}
+	if len(s.UsedMarket.Offers) != 0 || s.Airlines["A1"].CashCents != 0 || got == nil || got.AirlineID != "A1" ||
+		got.AgeDays != 400 || got.Condition != 0.8 || got.DepFactor != 0.9 || got.SeatsEco != m.SeatUnits {
+		t.Errorf("bought: %+v, market %+v", got, s.UsedMarket.Offers)
+	}
+	// The list keeps at most maxOffers, dropping the oldest.
+	max := b.Content.Balance.UsedMarket.MaxOffers
+	for i := range max + 2 {
+		id := state.ID("x" + string(rune('a'+i)))
+		s.Planes[id] = &state.Plane{ID: id, AirlineID: state.PlayerID, ModelID: m.ID, Level: 1, Condition: 1, DepFactor: 1, State: state.PlaneIdle}
+		if err := run(s, b, state.PlayerID, command.SellPlane{Plane: id}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if o := s.UsedMarket.Offers; len(o) != max || o[0].ID != "sxc" {
+		t.Errorf("capped list: %d offers, first %s", len(o), o[0].ID)
+	}
+	if (command.BuyUsedPlane{}).Type() != "buyUsedPlane" {
+		t.Error("type name")
+	}
+}
