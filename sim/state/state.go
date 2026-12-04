@@ -228,7 +228,8 @@ type RouteDay struct {
 	PoolBack    int   `json:"poolBack"`
 	PoolOutBiz  int   `json:"poolOutBiz,omitempty"` // business passengers still waiting today
 	PoolBackBiz int   `json:"poolBackBiz,omitempty"`
-	DepsOut     int   `json:"depsOut"` // scheduled departures still to come today
+	Offered     int   `json:"offered,omitempty"` // seats scheduled from the pools' start to the day's end, both directions
+	DepsOut     int   `json:"depsOut"`           // scheduled departures still to come today
 	DepsBack    int   `json:"depsBack"`
 	Pax         int   `json:"pax"` // boarded today, both directions, all classes
 	Seats       int   `json:"seats"`
@@ -242,7 +243,14 @@ type RouteDay struct {
 type Market struct {
 	Key        string                `json:"key"`
 	Background []BackgroundCarrier   `json:"background"`
-	LastShares map[AirlineID]float64 `json:"lastShares"`
+	LastShares map[AirlineID]float64 `json:"lastShares"` // economy share per airline, set daily
+	// Seeded is set once the Competition system has created the background carriers.
+	Seeded bool `json:"seeded,omitempty"`
+	// RealSeats is the seats real airlines offer on the pair per day (both
+	// directions, all classes), set at day start.
+	RealSeats int `json:"realSeats,omitempty"`
+	// LeaderDays counts consecutive days one airline held more than undercutShare.
+	LeaderDays int `json:"leaderDays,omitempty"`
 }
 
 // BackgroundCarrier stands in for an airline the game doesn't model (TECH_DESIGN §7.3).
@@ -251,7 +259,8 @@ type BackgroundCarrier struct {
 	PriceEcoCents int64   `json:"priceEcoCents"`
 	PriceBizCents int64   `json:"priceBizCents"`
 	Quality       float64 `json:"quality"`
-	SeatsPerDay   int     `json:"seatsPerDay"`
+	SeatsPerDay   int     `json:"seatsPerDay"`      // for display
+	Weight        float64 `json:"weight,omitempty"` // 0–1: shrinks as real airlines fill the market
 }
 
 // Loan is borrowed money repaid weekly.

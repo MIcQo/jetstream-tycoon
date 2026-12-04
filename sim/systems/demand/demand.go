@@ -57,19 +57,19 @@ func update(c *engine.TickCtx, all bool) {
 			continue
 		}
 		eco, biz := econ.ClassDemand(s, &data.Content, a, b, first.Km)
-		attrEco := make([]float64, len(ids))
-		attrBiz := make([]float64, len(ids))
-		for i, id := range ids {
-			attrEco[i] = econ.AttractivenessClass(s, &data.Content, &data.World, s.Routes[id], econ.Eco)
-			attrBiz[i] = econ.AttractivenessClass(s, &data.Content, &data.World, s.Routes[id], econ.Biz)
-		}
-		shares := econ.Shares(attrEco)
-		sharesBiz := econ.Shares(attrBiz)
-
 		m, ok := s.Markets[key]
 		if !ok {
 			m = &state.Market{Key: key}
 			s.Markets[key] = m
+		}
+		rs := make([]*state.Route, len(ids))
+		for i, id := range ids {
+			rs[i] = s.Routes[id]
+		}
+		shares := econ.MarketShares(s, &data.Content, &data.World, rs, m.Background, a, b, econ.Eco)
+		sharesBiz := econ.MarketShares(s, &data.Content, &data.World, rs, m.Background, a, b, econ.Biz)
+		if all {
+			m.RealSeats = 0
 		}
 		if all || m.LastShares == nil {
 			m.LastShares = map[state.AirlineID]float64{}
@@ -89,6 +89,9 @@ func update(c *engine.TickCtx, all bool) {
 			}
 			r.Today = next
 			r.Today.Day = today
+			if all {
+				m.RealSeats += next.Offered
+			}
 		}
 	}
 }
@@ -135,5 +138,6 @@ func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *sta
 		PoolOut: min(perDir, ecoOut), PoolBack: min(perDir, ecoBack),
 		PoolOutBiz: min(perDirBiz, bizOut), PoolBackBiz: min(perDirBiz, bizBack),
 		DepsOut: depsOut, DepsBack: depsBack,
+		Offered: ecoOut + ecoBack + bizOut + bizBack,
 	}
 }

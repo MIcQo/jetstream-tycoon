@@ -4,6 +4,7 @@ package sim
 import (
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/aging"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/competition"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/demand"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/economy"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/flights"
@@ -17,13 +18,14 @@ import (
 // (TECH_DESIGN §3). The order is part of the game rules: changing it changes results.
 func Systems() []engine.System {
 	return []engine.System{
-		modifiers.System{}, // first: prune expired modifiers
-		season.System{},    // today's season and holiday demand modifiers, before demand
-		fuel.System{},      // daily fuel price, before anything that pays for fuel
-		demand.System{},    // day start: market shares and today's passenger pools
-		flights.System{},   // every tick: land, then depart with all accounting
-		aging.System{},     // day start: planes a day older and depreciated
-		economy.System{},   // day start: close yesterday, reputation drift, today's upkeep
-		leases.System{},    // after the day's income: renew or end landing rights
+		modifiers.System{},   // first: prune expired modifiers
+		season.System{},      // today's season and holiday demand modifiers, before demand
+		fuel.System{},        // daily fuel price, before anything that pays for fuel
+		competition.System{}, // background carriers: seeded with new markets, daily fares and size
+		demand.System{},      // day start: market shares and today's passenger pools
+		flights.System{},     // every tick: land, then depart with all accounting
+		aging.System{},       // day start: planes a day older and depreciated
+		economy.System{},     // day start: close yesterday, reputation drift, today's upkeep
+		leases.System{},      // after the day's income: renew or end landing rights
 	}
 }

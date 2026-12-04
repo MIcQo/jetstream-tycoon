@@ -82,3 +82,30 @@ func TestAttractivenessByClass(t *testing.T) {
 		t.Error("seat units by level")
 	}
 }
+
+func TestMarketSharesWithBackground(t *testing.T) {
+	b, a, z, km := ends(t, "LHR", "CDG")
+	s := state.New(1)
+	s.Airlines["P"] = &state.Airline{ID: "P", Reputation: 50}
+	w := econ.WealthAvg(a, z)
+	ref := econ.RefPriceClass(&b.Content, km, w, econ.Eco)
+	r := &state.Route{ID: "rt1", AirlineID: "P", From: "LHR", To: "CDG", Km: km, PriceEcoCents: ref, PriceBizCents: econ.RefPriceClass(&b.Content, km, w, econ.Biz)}
+	mine := econ.AttractivenessClass(s, &b.Content, &b.World, r, econ.Eco)
+	bg := []state.BackgroundCarrier{{PriceEcoCents: ref, PriceBizCents: r.PriceBizCents, Quality: 1, Weight: 1}, {PriceEcoCents: ref * 2, Quality: 1, Weight: 0.5}}
+	bgA := econ.BackgroundAttractiveness(&b.Content, ref, bg[0], econ.Eco)
+	bgB := econ.BackgroundAttractiveness(&b.Content, ref, bg[1], econ.Eco)
+	if bgA != 1 || math.Abs(bgB-0.5*math.Pow(0.5, 1.5)) > 1e-12 {
+		t.Errorf("background attractiveness %v %v", bgA, bgB)
+	}
+	got := econ.MarketShares(s, &b.Content, &b.World, []*state.Route{r}, bg, a, z, econ.Eco)
+	if len(got) != 1 || math.Abs(got[0]-mine/(mine+bgA+bgB)) > 1e-12 {
+		t.Errorf("share %v", got)
+	}
+	// Alone (no carriers): min(1, A).
+	if alone := econ.MarketShares(s, &b.Content, &b.World, []*state.Route{r}, nil, a, z, econ.Eco); alone[0] != min(1, mine) {
+		t.Errorf("alone %v", alone)
+	}
+	if len(econ.MarketShares(s, &b.Content, &b.World, nil, bg, a, z, econ.Eco)) != 0 {
+		t.Error("no routes")
+	}
+}

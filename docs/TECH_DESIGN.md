@@ -386,6 +386,12 @@ AI home countries are picked by seed, avoiding the player's home and each other'
 - On an airport pair, the airlines competing are **every airline flying that pair** (player and AI) plus **background carriers** (the virtual competitors from rev 3, now standing in for the airlines we don't model).
 - `share_i = A_i / (Σ A_airlines + Σ A_background)`, per class. Connecting passengers through a hub compete on the O–D pair against direct flights by other airlines, with a connection penalty (×0.7 attractiveness).
 - Background carriers shrink on a pair when real airlines add capacity there, so the market doesn't saturate.
+- **Implementation (M5.3)**, in `sim/systems/competition`, which runs before Demand:
+  - **Seeding:** when a market is first flown, it gets 0–1 carriers (demand < `smallMarketPax`), 1–2, or 2–3 (≥ `bigMarketPax`), drawn from the market's own stream. Each has a quality in [`qualityMin`, `qualityMax`] and fares at ref · (1 ± `priceSpread`).
+  - **Daily drift:** fares move `priceAdjust` of the way toward ref · (1 ± `priceNoise`), kept within [ref/10, ref·10].
+  - **Shrinking:** weight = clamp(1 − realSeats/demand, `minWeight`, 1), where `Market.RealSeats` is the seats real airlines offer per day, set by Demand.
+  - **Undercutting:** after `undercutDays` with one airline above `undercutShare`, carriers cut below that airline's fares by `undercutMin`–`undercutMax` with daily chance `undercutChance`. The player is notified.
+  - A carrier's attractiveness is its price factor (class reference and elasticity) × quality × weight. `econ.MarketShares` computes `A_i / (Σ A_routes + Σ A_background)` per class; a route alone on a pair keeps `min(1, A)`.
 
 ### Country ownership and buyouts (exclusive)
 - Each country has at most **one owner**. Other airlines reach its airports only through landing rights, which the owner can't block.

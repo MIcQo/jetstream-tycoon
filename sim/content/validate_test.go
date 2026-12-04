@@ -73,7 +73,8 @@ func validBalance() content.Balance {
 		Leases:     content.LeaseBalance{UpfrontShareMin: 0.05, UpfrontShareMax: 0.15, YearlyLeaseShare: 0.3, LeasedFeeMultiplier: 1.5},
 		Finance: content.FinanceBalance{BaseRate: 0.04, OverdraftRate: 0.25, LiquidationDays: 14, Restructurings: 1, MaxLoanWeeks: 520,
 			CreditTiers: []content.CreditTier{{MinScore: 800, Spread: 0.01}, {MinScore: 350, Spread: 0.1}, {MinScore: 0, Spread: 0.1, NoLoans: true}}},
-		Competition: content.CompetitionBalance{PriceAdjust: 0.1, UndercutShare: 0.6, UndercutDays: 7, UndercutMin: 0.05, UndercutMax: 0.1},
+		Competition: content.CompetitionBalance{PriceAdjust: 0.1, UndercutShare: 0.6, UndercutDays: 7, UndercutMin: 0.05, UndercutMax: 0.1,
+			UndercutChance: 0.5, PriceNoise: 0.1, PriceSpread: 0.15, QualityMin: 0.85, QualityMax: 1.1, SmallMarketPax: 300, BigMarketPax: 3000, MinWeight: 0.25},
 	}
 }
 

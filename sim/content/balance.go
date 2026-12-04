@@ -134,4 +134,13 @@ type CompetitionBalance struct {
 	UndercutDays  int     `json:"undercutDays"`
 	UndercutMin   float64 `json:"undercutMin"`
 	UndercutMax   float64 `json:"undercutMax"`
+
+	UndercutChance float64 `json:"undercutChance"` // daily chance once the leader has held the market long enough
+	PriceNoise     float64 `json:"priceNoise"`     // ± noise on the reference fare the carriers drift toward
+	PriceSpread    float64 `json:"priceSpread"`    // ± spread of a new carrier's fares around the reference
+	QualityMin     float64 `json:"qualityMin"`
+	QualityMax     float64 `json:"qualityMax"`
+	SmallMarketPax float64 `json:"smallMarketPax"` // daily demand below which a market has at most 1 carrier
+	BigMarketPax   float64 `json:"bigMarketPax"`   // daily demand from which a market has 2–3 carriers
+	MinWeight      float64 `json:"minWeight"`      // a carrier never shrinks below this weight
 }

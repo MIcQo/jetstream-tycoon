@@ -83,3 +83,11 @@ competition:
   undercutDays: 7
   undercutMin: 0.05
   undercutMax: 0.10
+  undercutChance: 0.5        # per day, after undercutDays of a dominant airline
+  priceNoise: 0.1            # carriers drift toward ref · (1 ± 10%)
+  priceSpread: 0.15          # a new carrier's fares are ref · (1 ± 15%)
+  qualityMin: 0.85
+  qualityMax: 1.1
+  smallMarketPax: 300        # below: 0–1 background carriers; above: 1–2
+  bigMarketPax: 3000         # from here: 2–3 background carriers
+  minWeight: 0.25            # carriers shrink as real airlines fill demand, down to this

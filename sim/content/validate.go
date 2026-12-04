@@ -239,6 +239,14 @@ func (v *checker) balance(b Balance) {
 	v.integer("balance.competition.undercutDays", int64(co.UndercutDays), 1, 365)
 	v.num("balance.competition.undercutMin", co.UndercutMin, 0, 0.5)
 	v.num("balance.competition.undercutMax", co.UndercutMax, co.UndercutMin, 0.5)
+	v.num("balance.competition.undercutChance", co.UndercutChance, 0, 1)
+	v.num("balance.competition.priceNoise", co.PriceNoise, 0, 0.5)
+	v.num("balance.competition.priceSpread", co.PriceSpread, 0, 0.5)
+	v.num("balance.competition.qualityMin", co.QualityMin, 0.1, 3)
+	v.num("balance.competition.qualityMax", co.QualityMax, co.QualityMin, 3)
+	v.num("balance.competition.smallMarketPax", co.SmallMarketPax, 0, 1e6)
+	v.num("balance.competition.bigMarketPax", co.BigMarketPax, co.SmallMarketPax, 1e7)
+	v.num("balance.competition.minWeight", co.MinWeight, 0, 1)
 }
 
 // creditTiers must cover scores 0..1000: descending MinScore ending at 0, with
