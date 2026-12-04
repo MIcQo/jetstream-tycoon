@@ -336,3 +336,38 @@ func TestConnectingPassengersBoardAfterDirect(t *testing.T) {
 		t.Errorf("revenue %d", r.Today.Revenue)
 	}
 }
+
+func TestOverhauledPlaneReturnsLikeNew(t *testing.T) {
+	e, _ := game(t)
+	p := e.State.Planes["pl1"]
+	p.State, p.BusyUntil, p.Condition, p.AgeDays = state.PlaneOverhaul, 5, 0.6, 900
+	e.Advance(4)
+	if p.Condition != 0.6 || p.State != state.PlaneOverhaul {
+		t.Fatalf("restored early: %+v", p)
+	}
+	e.Advance(1)
+	if p.Condition >= 1 || p.Condition < 0.99 || p.AgeDays != 900 {
+		t.Errorf("after overhaul (one flight of wear): %+v", p)
+	}
+}
+
+func TestOverAgePlanesAreLessReliable(t *testing.T) {
+	onTime := func(overAge bool) float64 {
+		e, b := game(t)
+		p := e.State.Planes["pl1"]
+		if overAge {
+			m, _ := b.Content.Plane("skylark_50")
+			p.AgeDays = m.MaxAgeDays + 1
+		}
+		for range 60 {
+			p.Condition = 1
+			e.Advance(24)
+		}
+		o := e.State.Player().Ops
+		return float64(o.OnTime) / float64(o.Flights)
+	}
+	young, old := onTime(false), onTime(true)
+	if old > young-0.15 {
+		t.Errorf("on-time rate: young %.2f, over age %.2f", young, old)
+	}
+}

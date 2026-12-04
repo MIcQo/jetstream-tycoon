@@ -67,7 +67,7 @@ func validBalance() content.Balance {
 		Service:    content.ServiceBalance{Base: 0.7, ConditionWeight: 0.3, PlaneLevelWeight: 0.05, AirportLevelWeight: 0.03, BusinessMultiplier: 2},
 		Reputation: content.ReputationBalance{Start: 50, DelayPenalty: 0.2, CancelPenalty: 1, OnTimeTarget: 0.9, GainPerPoint: 0.02, DecayPerDay: 0.005},
 		Flights:    content.FlightBalance{TurnaroundTicks: 1, DelayShareOfFailures: 0.7, DelayRevenueFactor: 0.5, ConditionReliability: 0.4, CancelRebookShare: 0.5},
-		Aging:      content.AgingBalance{ConditionDecayPerHour: 0.0002, OverhaulCostShare: 0.08, OverhaulDays: 5, DailyDepreciation: 0.99965, ReconfigureTicks: 48},
+		Aging:      content.AgingBalance{ConditionDecayPerHour: 0.0002, OverhaulCostShare: 0.08, OverhaulDays: 5, DailyDepreciation: 0.99965, ReconfigureTicks: 48, OverAgeReliability: 0.6},
 		Fuel:       content.FuelBalance{MeanCentsPerUnit: 80, Theta: 0.05, Sigma: 0.02, ShockChance: 0.01, ShockMin: 0.2, ShockMax: 0.6, ShockDays: 20, MinFactor: 0.4, MaxFactor: 3},
 		Countries:  content.CountryBalance{PriceK: 5000, UpkeepShare: 0.0005, StartCashCents: 20_000_000_00, StartCashMinCents: 10_000_000_00, StartCashMaxCents: 60_000_000_00, StartCashExponent: 0.3, OwnerFeeShare: 0.3, ActiveServiceDays: 7},
 		Leases:     content.LeaseBalance{UpfrontShareMin: 0.05, UpfrontShareMax: 0.15, YearlyLeaseShare: 0.3, LeasedFeeMultiplier: 1.5},

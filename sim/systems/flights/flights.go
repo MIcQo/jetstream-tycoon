@@ -41,6 +41,9 @@ func (System) OnTick(c *engine.TickCtx) {
 			land(p)
 		}
 		if (p.State == state.PlaneReconfig || p.State == state.PlaneOverhaul) && s.Tick >= p.BusyUntil {
+			if p.State == state.PlaneOverhaul {
+				p.Condition = 1 // overhauled: like new, but no younger
+			}
 			p.State = state.PlaneIdle // back from the hangar where it stood
 		}
 		if p.State != state.PlaneIdle || s.Tick < p.BusyUntil || p.RouteID == "" {
@@ -93,6 +96,9 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	cw := b.Flights.ConditionReliability
 	pSuccess := float64(float64(econ.PlaneReliability(model, p.Level)*float64(1-cw+float64(cw*p.Condition))) *
 		effects.Apply(s, effects.StatReliability, 1, target))
+	if p.AgeDays > model.MaxAgeDays {
+		pSuccess = float64(pSuccess * b.Aging.OverAgeReliability) // unsafe past its maximum age
+	}
 	outcome := Roll(pSuccess, b.Flights.DelayShareOfFailures, u1, u2)
 
 	// Board each class from today's pool for this direction.

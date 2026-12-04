@@ -41,6 +41,7 @@ aging:
   dailyDepreciation: 0.99964984  # 0.88^(1/365): 12% value loss per year
   reconfigureTicks: 48
   reconfigureCostShare: 0.01   # seat reconfiguration costs 1% of the list price
+  overAgeReliability: 0.6      # planes past maxAgeDays are unsafe: success chance × 0.6
 fuel:
   meanCentsPerUnit: 80
   theta: 0.05

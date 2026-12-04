@@ -60,3 +60,49 @@ func (x ConfigureSeats) Apply(c *Ctx) {
 func reconfigureCost(c *Ctx, price int64) int64 {
 	return detmath.RoundCents(float64(float64(price) * c.Data.Content.Balance.Aging.ReconfigureCostShare))
 }
+
+// ErrOverhaulNotNeeded: the plane is already in perfect condition.
+var ErrOverhaulNotNeeded = newError("errors.cmd.overhaul_not_needed")
+
+// OverhaulPlane sends an idle plane to the hangar for overhaulDays: it costs
+// overhaulCostShare of the list price and restores condition to 1 when the
+// plane comes back (not its age). The plane stays on its route.
+type OverhaulPlane struct {
+	Plane state.ID `json:"plane"`
+}
+
+// Type implements Command.
+func (OverhaulPlane) Type() string { return "overhaulPlane" }
+
+// Validate implements Command.
+func (x OverhaulPlane) Validate(c *Ctx) error {
+	p, err := ownPlane(c, x.Plane)
+	if err != nil {
+		return err
+	}
+	m, ok := c.Data.Content.Plane(p.ModelID)
+	if !ok {
+		return ErrUnknownModel
+	}
+	if p.Condition >= 1 {
+		return ErrOverhaulNotNeeded
+	}
+	return afford(c.Actor(), OverhaulCost(c, m.PriceCents))
+}
+
+// Apply implements Command.
+func (x OverhaulPlane) Apply(c *Ctx) {
+	p := c.State.Planes[x.Plane]
+	m, _ := c.Data.Content.Plane(p.ModelID)
+	c.Actor().Book(state.CatPlanes, -OverhaulCost(c, m.PriceCents))
+	p.State = state.PlaneOverhaul
+	p.BusyUntil = c.State.Tick + int64(c.Data.Content.Balance.Aging.OverhaulDays*state.TicksPerDay)
+	if r, ok := c.State.Routes[p.RouteID]; ok {
+		markStale(r)
+	}
+}
+
+// OverhaulCost is overhaulCostShare of a model's list price.
+func OverhaulCost(c *Ctx, price int64) int64 {
+	return detmath.RoundCents(float64(float64(price) * c.Data.Content.Balance.Aging.OverhaulCostShare))
+}

@@ -17,7 +17,8 @@ export type Command =
   | { type: "setPrice"; route: string; priceCents?: number; priceBizCents?: number }
   | { type: "configureSeats"; plane: string; biz: number }
   | { type: "designateHub"; airport: string }
-  | { type: "removeHub"; airport: string };
+  | { type: "removeHub"; airport: string }
+  | { type: "overhaulPlane"; plane: string };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =

@@ -29,6 +29,7 @@ var decoders = map[string]func([]byte) (Command, error){
 	"configureSeats":     decodeAs[ConfigureSeats],
 	"designateHub":       decodeAs[DesignateHub],
 	"removeHub":          decodeAs[RemoveHub],
+	"overhaulPlane":      decodeAs[OverhaulPlane],
 }
 
 func decodeAs[T Command](data []byte) (Command, error) {

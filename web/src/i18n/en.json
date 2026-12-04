@@ -165,6 +165,10 @@
   "panel.plane.condition": "Condition",
   "panel.plane.age": "Age",
   "panel.plane.age_days": "{days, plural, one {# day} other {# days}}",
+  "panel.plane.over_age": "{days, plural, one {# day} other {# days}}: past its safe age, unreliable",
+  "panel.plane.maintenance": "Maintenance",
+  "panel.plane.overhaul_hint": "An overhaul restores the condition (not the age). The plane is grounded for a few days.",
+  "panel.plane.overhaul": "Overhaul",
   "panel.plane.route": "Route",
   "panel.plane.unassigned": "Not on a route",
   "panel.plane.move_to": "Move to",
@@ -199,6 +203,7 @@
   "errors.cmd.hub_limit": "You have no free hub slot.",
   "errors.cmd.not_hub": "That airport is not your hub.",
   "errors.cmd.last_hub": "You need at least one hub.",
+  "errors.cmd.overhaul_not_needed": "The plane is already in perfect condition.",
   "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
   "errors.cmd.same_seat_config": "The plane already has that layout.",
   "notifications.competitor.undercut": "Rivals undercut your fares on {from}–{to}."

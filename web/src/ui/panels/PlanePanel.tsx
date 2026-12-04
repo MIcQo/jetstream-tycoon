@@ -37,7 +37,7 @@ export function PlanePanel({ id }: { id: string }) {
           [t("panel.plane.seats"), t("panel.plane.seats_detail", { eco: p.seatsEco, biz: p.seatsBiz })],
           [t("panel.plane.range"), m ? t("panel.route.km", { km: number(m.rangeKm, locale) }) : "–"],
           [t("panel.plane.condition"), percent(p.condition, locale)],
-          [t("panel.plane.age"), t("panel.plane.age_days", { days: p.ageDays })],
+          [t("panel.plane.age"), m && p.ageDays > m.maxAgeDays ? t("panel.plane.over_age", { days: p.ageDays }) : t("panel.plane.age_days", { days: p.ageDays })],
         ]}
       />
       <Section title={t("panel.plane.route")}>
@@ -64,6 +64,10 @@ export function PlanePanel({ id }: { id: string }) {
           </>
         )}
         {p.routeId && <Action cmd={{ type: "unassignPlane", plane: id }} label={t("panel.plane.unassign")} />}
+      </Section>
+      <Section title={t("panel.plane.maintenance")}>
+        <p class="hint">{t("panel.plane.overhaul_hint")}</p>
+        <Action cmd={{ type: "overhaulPlane", plane: id }} label={t("panel.plane.overhaul")} />
       </Section>
       <SeatConfig id={id} eco={p.seatsEco} biz={p.seatsBiz} value={bizSeats} onInput={setBizSeats} />
       <Action cmd={{ type: "sellPlane", plane: id }} label={t("panel.plane.sell")} />

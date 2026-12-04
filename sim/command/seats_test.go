@@ -57,3 +57,33 @@ func TestConfigureSeats(t *testing.T) {
 		t.Error("type")
 	}
 }
+
+func TestOverhaulPlane(t *testing.T) {
+	s, b := world(t)
+	m, _ := b.Content.Plane("skylark_50")
+	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: state.PlayerID, ModelID: m.ID, Level: 1, Condition: 1, SeatsEco: m.SeatUnits, State: state.PlaneIdle}
+	if err := run(s, b, state.PlayerID, command.OverhaulPlane{Plane: "pl1"}); !errors.Is(err, command.ErrOverhaulNotNeeded) {
+		t.Errorf("new plane: %v", err)
+	}
+	s.Planes["pl1"].Condition = 0.7
+	if err := run(s, b, "A1", command.OverhaulPlane{Plane: "pl1"}); !errors.Is(err, command.ErrUnknownPlane) {
+		t.Errorf("someone else's plane: %v", err)
+	}
+	s.Tick = 100
+	before := s.Player().CashCents
+	if err := run(s, b, state.PlayerID, command.OverhaulPlane{Plane: "pl1"}); err != nil {
+		t.Fatal(err)
+	}
+	a := b.Content.Balance.Aging
+	p := s.Planes["pl1"]
+	cost := int64(float64(m.PriceCents)*a.OverhaulCostShare + 0.5)
+	if before-s.Player().CashCents != cost || p.State != state.PlaneOverhaul || p.BusyUntil != 100+int64(a.OverhaulDays*24) || p.Condition != 0.7 {
+		t.Errorf("after overhaul: cost %d (want %d), %+v", before-s.Player().CashCents, cost, p)
+	}
+	if err := run(s, b, state.PlayerID, command.OverhaulPlane{Plane: "pl1"}); !errors.Is(err, command.ErrPlaneBusy) {
+		t.Errorf("busy: %v", err)
+	}
+	if (command.OverhaulPlane{}).Type() != "overhaulPlane" {
+		t.Error("type name")
+	}
+}

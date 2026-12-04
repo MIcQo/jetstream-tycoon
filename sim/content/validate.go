@@ -194,6 +194,7 @@ func (v *checker) balance(b Balance) {
 	v.num("balance.aging.conditionDecayPerHour", a.ConditionDecayPerHour, 0, 0.01)
 	v.num("balance.aging.overhaulCostShare", a.OverhaulCostShare, 0, 1)
 	v.integer("balance.aging.overhaulDays", int64(a.OverhaulDays), 0, 90)
+	v.num("balance.aging.overAgeReliability", a.OverAgeReliability, 0.1, 1)
 	v.num("balance.aging.dailyDepreciation", a.DailyDepreciation, 0.99, 1)
 	v.integer("balance.aging.reconfigureTicks", int64(a.ReconfigureTicks), 0, 24*30)
 	v.num("balance.aging.reconfigureCostShare", a.ReconfigureCostShare, 0, 0.5)
