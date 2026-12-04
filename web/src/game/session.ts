@@ -20,6 +20,8 @@ export interface GameState {
   notifications: SimNotification[];
   /** performance.now() of the last update, for smooth plane motion between updates. */
   updatedAt: number;
+  /** Increases once a command the player issued has been applied (quotes refresh). */
+  version: number;
 }
 
 export const MAX_NOTIFICATIONS = 20;
@@ -51,11 +53,14 @@ export class GameSession {
     catalog: undefined,
     notifications: [],
     updatedAt: 0,
+    version: 0,
   });
 
   private readonly saves: SaveSession;
   private nextId = 1;
   private readonly pending = new Map<number, (msg: FromWorker) => void>();
+  /** A command was accepted: it applies at the next tick boundary, i.e. by the next update. */
+  private applied = false;
 
   constructor(
     private readonly worker: WorkerPort,
@@ -111,6 +116,7 @@ export class GameSession {
       this.pending.set(id, (msg) => {
         if (msg.kind === "commandResult") {
           const res: CommandResult = { ok: msg.ok, ...(msg.errorKey ? { errorKey: msg.errorKey } : {}) };
+          if (res.ok) this.applied = true;
           if (!res.ok && res.errorKey) this.store.set({ errorKey: res.errorKey });
           resolve(res);
         }
@@ -198,6 +204,10 @@ export class GameSession {
           s.set({ notifications: [...s.get().notifications, ...msg.notifications].slice(-MAX_NOTIFICATIONS) });
         }
         break;
+    }
+    if (this.applied) {
+      this.applied = false;
+      s.set({ version: s.get().version + 1 });
     }
     const res = applyWorld(s.get().world, msg);
     if (res.ok) {

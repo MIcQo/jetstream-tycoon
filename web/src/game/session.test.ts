@@ -70,12 +70,19 @@ describe("GameSession", () => {
     expect(await ok).toEqual({ ok: true });
     expect(await bad).toEqual({ ok: false, errorKey: "errors.cmd.country_owned" });
     expect(g.store.get().errorKey).toBe("errors.cmd.country_owned");
+    // The accepted command applies by the next update: quotes refresh then.
+    expect(g.store.get().version).toBe(0);
+    w.reply({ kind: "init", seq: 1, view, buf: snap(0) });
+    expect(g.store.get().version).toBe(1);
+    w.reply({ kind: "update", seq: 2, view, notifications: [], buf: encode({ full: false, tick: 1, changed: {}, deleted: {}, flights: [] }) });
+    expect(g.store.get().version).toBe(1);
     g.dismissError();
     expect(g.store.get().errorKey).toBeUndefined();
 
+    const before = w.sent.length;
     const fc = g.query({ type: "routeForecast", from: "LHR", to: "EDI" });
     const fail = g.query({ type: "catalog" });
-    const [q1, q2] = w.sent.filter((m) => m.kind === "query");
+    const [q1, q2] = w.sent.slice(before).filter((m) => m.kind === "query");
     if (q1?.kind !== "query" || q2?.kind !== "query") throw new Error("no queries sent");
     w.reply({ kind: "queryResult", id: q1.id, result: { ok: true, km: 530 } });
     w.reply({ kind: "queryResult", id: q2.id, error: "boom" });

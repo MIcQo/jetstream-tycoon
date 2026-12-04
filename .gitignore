@@ -24,3 +24,4 @@ web/reports/
 /web/public/wasm_exec.js
 !.env.example
 /tools/datagen/.cache/
+/web/e2e-*.png

@@ -13,7 +13,8 @@
     "test:unit": "vitest run --config vitest.config.ts",
     "test:fuzz": "vitest run --config vitest.fuzz.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
-    "test:mutate": "node scripts/mutate.mjs"
+    "test:mutate": "node scripts/mutate.mjs",
+    "test:e2e": "node scripts/copy-wasm-exec.mjs && node e2e/m3-loop.mjs"
   },
   "devDependencies": {
     "@eslint/js": ">=9.17.0",
@@ -21,6 +22,7 @@
     "eslint": ">=9.17.0",
     "fake-indexeddb": "6.2.7",
     "fast-check": ">=3.23.2",
+    "playwright": "1.63.0",
     "typescript": ">=5.7.2",
     "typescript-eslint": ">=8.18.1",
     "vite": "8.3.6",

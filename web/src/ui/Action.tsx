@@ -7,12 +7,15 @@ import { signedMoney } from "./format";
 
 /**
  * Asks the simulation whether a command is possible and what it costs. It is
- * asked again when the game moves on (cash, tick) or the command changes.
+ * asked again when the command changes, each new game day, and after one of
+ * the player's commands has been applied. (Not on every cash change: at 4× that
+ * would be several dry runs a second per button. A command that became
+ * unaffordable meanwhile is still refused, with its reason, when issued.)
  */
 export function useQuote(cmd: Command | undefined): Quote | undefined {
   const { game } = useUi();
-  const tick = useStore(game.store, (s) => s.view?.tick);
-  const cash = useStore(game.store, (s) => s.view?.cashCents);
+  const day = useStore(game.store, (s) => s.view?.day);
+  const version = useStore(game.store, (s) => s.version);
   const key = cmd ? JSON.stringify(cmd) : "";
   const [quote, setQuote] = useState<Quote | undefined>();
   useEffect(() => {
@@ -29,7 +32,7 @@ export function useQuote(cmd: Command | undefined): Quote | undefined {
       live = false;
     };
     // `key` stands for `cmd`'s contents.
-  }, [game, key, tick, cash]);
+  }, [game, key, day, version]);
   return quote;
 }
 

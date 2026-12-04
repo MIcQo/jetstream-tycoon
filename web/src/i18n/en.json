@@ -165,5 +165,7 @@
   "ledger.leases": "Leases",
   "ledger.interest": "Overdraft interest",
   "ledger.invest": "Investments",
-  "ledger.fee_share": "Fee share"
+  "ledger.fee_share": "Fee share",
+  "panel.welcome.home": "Your home country: {country}",
+  "panel.welcome.hub": "Your hub: {airport}"
 }

@@ -94,11 +94,14 @@ Each milestone has a goal, its scope (issues), exit criteria and the owning agen
 ## Later milestones (epics, split when started)
 
 ### M4 — Map UI and panels
-- SVG countries/airports and canvas routes/planes layers (shared projection, pan/zoom/pinch).
-- Top bar, side panel / bottom sheet, tab bar.
-- Country/airport/route/plane panels; buy and assign flows.
-- Colour-blind patterns, dark mode, en-XA check.
-- **Exit**: the full M3 loop is playable by touch and mouse at ≥ 30 fps on a mid-range phone.
+| # | Issue | Area | Agent | Size |
+|---|---|---|---|---|
+| 4.1 | Bridge: command channel, quotes (dry-run cost), catalog and route forecast queries (#93) | sim, web | frontend | S |
+| 4.2 | Map: SVG countries/airports + canvas routes/planes, shared projection, pan/zoom/pinch (#94) | web | frontend | M |
+| 4.3 | Layout and panels: top bar, side panel / bottom sheet, tab bar; buy and assign flows (#95) | web | frontend | L |
+| 4.4 | Theme, accessibility, en-XA; Playwright M3 loop by mouse and touch + fps (#96) | web | qa | S |
+
+- **Exit**: the full M3 loop is playable by touch and mouse at ≥ 30 fps on a mid-range phone. Checked by `make e2e` (CI job "E2E"): on a Pixel 7 profile with the CPU throttled 4×, the map holds about 50 fps while planes fly and it is panned.
 
 ### M5 — Pricing depth
 - Seat classes + seat config/reconfigure.

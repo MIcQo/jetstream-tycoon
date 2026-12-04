@@ -1,4 +1,4 @@
-.PHONY: content-build datagen determinism-wasm-tests infra-up infra-down infra-reset infra-config-check all build lint lint-go lint-ts deadcode vulncheck audit-ts i18n-check prom-check test test-go test-ts sim-test test-integration test-integration-go test-integration-ts fuzz fuzz-go fuzz-ts mutate mutate-go mutate-ts migrations-check migrate-up migrate-down determinism content-check wasm wasm-size-check balance dev
+.PHONY: e2e content-build datagen determinism-wasm-tests infra-up infra-down infra-reset infra-config-check all build lint lint-go lint-ts deadcode vulncheck audit-ts i18n-check prom-check test test-go test-ts sim-test test-integration test-integration-go test-integration-ts fuzz fuzz-go fuzz-ts mutate mutate-go mutate-ts migrations-check migrate-up migrate-down determinism content-check wasm wasm-size-check balance dev
 
 WASM_OUT := web/public/sim.wasm
 WASM_RAW_MAX_BYTES := 10485760
@@ -54,6 +54,11 @@ test-ts:
 	@if [ -d web/node_modules ]; then \
 		npm --prefix web run test:unit; \
 	fi
+
+# Plays the M3 loop in Chromium by mouse and by touch and checks ≥ 30 fps on a
+# throttled phone profile (M4 exit criterion). Needs Playwright's Chromium.
+e2e: wasm
+	npm --prefix web run test:e2e
 
 sim-test:
 	go test -race ./sim/...

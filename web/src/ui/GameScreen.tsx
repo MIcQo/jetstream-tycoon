@@ -6,7 +6,7 @@ import { useStore } from "../game/store";
 import { MapView } from "../map/MapView";
 import type { Speed } from "../worker/protocol";
 import { Ui, useUi } from "./context";
-import { formatMoney } from "./format";
+import { airportName, countryName, formatMoney } from "./format";
 import { AirportPanel } from "./panels/AirportPanel";
 import { CountryPanel } from "./panels/CountryPanel";
 import { PlanePanel } from "./panels/PlanePanel";
@@ -147,7 +147,8 @@ export function GameScreen() {
 }
 
 function SelectionPanel({ selection }: { selection: Selection | undefined }) {
-  const { t } = useUi();
+  const { t, game, data, select } = useUi();
+  const me = useStore(game.store, (s) => player(s.world));
   switch (selection?.kind) {
     case "country":
       return <CountryPanel iso2={selection.iso2} />;
@@ -162,6 +163,23 @@ function SelectionPanel({ selection }: { selection: Selection | undefined }) {
         <div class="panel-body">
           <h2>{t("panel.welcome.title")}</h2>
           <p class="hint">{t("panel.welcome.body")}</p>
+          {/* Keyboard and screen-reader users reach everything from these links, without the map. */}
+          {me && (
+            <ul class="list">
+              <li>
+                <button type="button" class="link" onClick={() => select({ kind: "country", iso2: me.home })}>
+                  {t("panel.welcome.home", { country: countryName(t, me.home) })}
+                </button>
+              </li>
+              {(me.hubs ?? []).map((h) => (
+                <li key={h}>
+                  <button type="button" class="link" onClick={() => select({ kind: "airport", iata: h })}>
+                    {t("panel.welcome.hub", { airport: airportName(t, data, h) })}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       );
   }

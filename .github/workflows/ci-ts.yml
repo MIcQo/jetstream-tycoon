@@ -112,3 +112,29 @@ jobs:
         run: cd web && npm install
       - name: Run TypeScript AST mutation tests
         run: make mutate-ts
+
+  e2e:
+    name: E2E (M3 loop by mouse and touch, fps)
+    runs-on: ubuntu-latest
+    needs: [lint]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: ${{ env.GO_VERSION }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Install web dependencies
+        run: cd web && npm ci
+      - name: Install Chromium for Playwright
+        run: cd web && npx playwright install --with-deps chromium
+      - name: Play the M3 loop
+        run: make e2e
+      - name: Upload failure screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: web/e2e-*.png
+          if-no-files-found: ignore

@@ -658,6 +658,8 @@ The server is stateless, so it scales horizontally.
   - A top bar shows the day, cash and speed. The map sits beside a side panel (desktop) or under a bottom sheet (≤ 800 px wide). A tab bar switches between Map (selection), Fleet, Routes and Finance.
   - Panels: country (buy), airport (open, upgrade, lease or end landing rights, open a route with a forecast), route (price, planes, close), plane (move, take off route, sell), fleet (buy models from the catalog) and finance (today's ledger, net worth, 14-day operating bars).
   - Every action button asks the simulation for a **quote** (`useQuote`: the command is validated and dry-run), so it shows the exact cost, or is disabled with the error text.
+  - Map performance: only airports inside the visible area are drawn. Taps select the **nearest** drawn airport within 12 px, with the player's own airports winning ties; dots take no pointer events, so close airports like LHR and LTN can both be picked. Theme colours for the canvas are read at most once a second. Quotes refresh once per game day and after a command applies, not on every cash change.
+  - Accessibility: ownership has patterns as well as colours (hatch for yours, dots for rivals, dashed rival routes, striped loss bars). Dark mode follows the system. The welcome panel links to the home country and hub, so everything is reachable without the map. Controls have labels for screen readers.
   - The map covers its element (`xMidYMid slice`). Pan and zoom are limited to the visible rectangle, and selections are centred above the bottom sheet on phones.
   - World data and the simulation's i18n catalog (`content/i18n/en.json`, e.g. plane names and errors) load into the UI.
 - **Performance budget**: ≤ 300 map paths visible, `requestAnimationFrame` plane animation, simulation off the main thread.
@@ -673,6 +675,7 @@ The server is stateless, so it scales horizontally.
 - Content validator in CI: IDs, references, chances sum to 1, expressions compile.
 - Server: integration tests against real Postgres/ClickHouse (testcontainers).
 - Mobile: Playwright on the web build; occasional device testing.
+  - `make e2e` (`web/e2e/m3-loop.mjs`) starts Vite and plays the M3 loop in Chromium by mouse (desktop) and by touch (Pixel 7 profile): open a second airport, open a route from the hub, assign the plane, see ticket revenue. It fails on any console error. It also measures the frame rate on the phone profile with the CPU throttled 4× while planes fly and the map is panned, and requires at least 30 fps.
 
 ## 16. Implementation plan
 | # | Milestone | Done when |

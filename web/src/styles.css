@@ -162,6 +162,7 @@ select {
 }
 
 .map .airport {
+  pointer-events: none; /* taps pick the nearest airport in MapView */
   fill: var(--airport);
   stroke: var(--panel);
   stroke-width: 0.6px;
@@ -184,11 +185,6 @@ select {
 .map .airport.selected {
   stroke: var(--accent);
   stroke-width: 3px;
-}
-
-.map .hit {
-  fill: transparent;
-  cursor: pointer;
 }
 
 .map .zoom {

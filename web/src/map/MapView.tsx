@@ -7,7 +7,7 @@ import type { World } from "../world";
 import { progress, smoothTick } from "./flight";
 import { MAP_HEIGHT, MAP_WIDTH } from "./projection";
 import { type Bounds, centreOn, clamp, IDENTITY, pan, type View, zoomAt } from "./transform";
-import type { WorldData } from "./worlddata";
+import type { MapAirport, WorldData } from "./worlddata";
 
 export interface MapViewProps {
   t: TFunction;
@@ -29,6 +29,8 @@ const ALL_AIRPORTS_ZOOM = 3;
 const TURNAROUND = 1;
 /** A pointer that moved less than this (CSS px) is a click, not a drag. */
 const CLICK_SLOP = 6;
+/** A tap selects the nearest drawn airport within this distance (CSS px). */
+const HIT_PX = 12;
 
 interface Frame {
   s: number; // CSS px per viewBox unit
@@ -96,6 +98,8 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
 
   // Pointer input: drag to pan, two pointers to pinch, wheel to zoom.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const shownRef = useRef<MapAirport[]>([]);
+  const usedRef = useRef<Map<string, string>>(new Map());
   const moved = useRef(0);
   const toBox = (e: { clientX: number; clientY: number }): [number, number] => {
     const r = box.current?.getBoundingClientRect();
@@ -148,11 +152,28 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
 
   const onClick = (e: MouseEvent) => {
     if (moved.current > CLICK_SLOP) return; // the end of a drag
-    const target = e.target as Element;
-    const iata = target.getAttribute("data-iata");
-    const iso2 = target.getAttribute("data-iso2");
-    if (iata) onSelect({ kind: "airport", iata });
-    else if (iso2) onSelect({ kind: "country", iso2 });
+    // Airports first: the nearest one drawn, so close airports (LHR, LTN) can
+    // both be picked, and the player's own win ties.
+    const [bx, by] = toBox(e);
+    const { view: v, frame: f } = live.current;
+    const mx = (bx - v.x) / v.k;
+    const my = (by - v.y) / v.k;
+    const limit = HIT_PX / (f.s * v.k);
+    let best: string | undefined;
+    let bestD = limit * limit;
+    for (const a of shownRef.current) {
+      const d = (a.x - mx) ** 2 + (a.y - my) ** 2 - (usedRef.current.has(a.iata) ? limit * limit * 0.25 : 0);
+      if (d < bestD) {
+        bestD = d;
+        best = a.iata;
+      }
+    }
+    if (best) {
+      onSelect({ kind: "airport", iata: best });
+      return;
+    }
+    const iso2 = (e.target as Element).getAttribute("data-iso2");
+    if (iso2) onSelect({ kind: "country", iso2 });
   };
 
   const zoomButton = (factor: number) =>
@@ -196,21 +217,30 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
     [data, world?.collections.airports, world?.collections.routes, world?.collections.landingRights, world?.collections.airlines, world?.collections.countries],
   );
   const r = 2.2 / view.k;
-  const hit = 7 / view.k;
-  const airportLayer = data.airports
-    .filter((a) => view.k >= ALL_AIRPORTS_ZOOM || used.has(a.iata) || (view.k >= 1.6 && a.size === "large"))
-    .map((a) => {
-      const mine = used.get(a.iata);
-      const sel = selection?.kind === "airport" && selection.iata === a.iata;
-      return (
-        <g key={a.iata}>
-          <circle cx={a.x} cy={a.y} r={(mine === "hub" ? 1.8 : 1) * r} class={`airport ${mine ?? ""} ${sel ? "selected" : ""}`} />
-          <circle cx={a.x} cy={a.y} r={hit} class="hit" data-iata={a.iata}>
-            <title>{a.iata}</title>
-          </circle>
-        </g>
-      );
-    });
+  // Only airports inside the visible area (plus a margin) are drawn.
+  const margin = 20 / view.k;
+  const vx0 = (bounds.x0 - view.x) / view.k - margin;
+  const vx1 = (bounds.x1 - view.x) / view.k + margin;
+  const vy0 = (bounds.y0 - view.y) / view.k - margin;
+  const vy1 = (bounds.y1 - view.y) / view.k + margin;
+  const shown = data.airports.filter(
+    (a) =>
+      a.x >= vx0 && a.x <= vx1 && a.y >= vy0 && a.y <= vy1 &&
+      (view.k >= ALL_AIRPORTS_ZOOM || used.has(a.iata) || (view.k >= 1.6 && a.size === "large")),
+  );
+  shownRef.current = shown;
+  usedRef.current = used;
+  // The player's airports are drawn last, on top.
+  const ordered = [...shown.filter((a) => !used.has(a.iata)), ...shown.filter((a) => used.has(a.iata))];
+  const airportLayer = ordered.map((a) => {
+    const mine = used.get(a.iata);
+    const sel = selection?.kind === "airport" && selection.iata === a.iata;
+    return (
+      <circle key={a.iata} cx={a.x} cy={a.y} r={(mine === "hub" ? 1.8 : 1) * r} class={`airport ${mine ?? ""} ${sel ? "selected" : ""}`} data-iata={a.iata}>
+        <title>{a.iata}</title>
+      </circle>
+    );
+  });
 
   return (
     <div class="map" ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
@@ -272,6 +302,22 @@ interface Live {
   data: WorldData;
 }
 
+let colourCache: { at: number; own: string; rival: string } | undefined;
+
+/** Route colours from the theme, read at most once a second (getComputedStyle is slow). */
+function colours(c: HTMLCanvasElement): { own: string; rival: string } {
+  const now = performance.now();
+  if (!colourCache || now - colourCache.at > 1000) {
+    const style = getComputedStyle(c);
+    colourCache = {
+      at: now,
+      own: style.getPropertyValue("--route-own").trim() || "#2563eb",
+      rival: style.getPropertyValue("--route-rival").trim() || "#9a3412",
+    };
+  }
+  return colourCache;
+}
+
 /** Draws routes (lines) and planes in the air (dots) for the current transform. */
 function drawRoutesAndPlanes(c: HTMLCanvasElement, l: Live): void {
   const dpr = window.devicePixelRatio || 1;
@@ -290,9 +336,7 @@ function drawRoutesAndPlanes(c: HTMLCanvasElement, l: Live): void {
   // map point p → CSS px: o + s·(p·k + t), then × dpr.
   ctx.setTransform(dpr * s * k, 0, 0, dpr * s * k, dpr * (ox + s * x), dpr * (oy + s * y));
   const px = 1 / (s * k); // one CSS pixel in map units
-  const style = getComputedStyle(c);
-  const own = style.getPropertyValue("--route-own").trim() || "#2563eb";
-  const rival = style.getPropertyValue("--route-rival").trim() || "#9a3412";
+  const { own, rival } = colours(c);
 
   const byIata = l.data.byIata;
   for (const r of sorted(routes(l.world))) {
