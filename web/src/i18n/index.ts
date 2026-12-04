@@ -1,7 +1,8 @@
 import i18next, { type TFunction } from "i18next";
 import ICU from "i18next-icu";
 
-import en from "./en.json";
+import content from "../../../content/i18n/en.json";
+import web from "./en.json";
 import type { Locale } from "./locale";
 import { pseudoCatalog } from "./pseudo";
 
@@ -13,6 +14,12 @@ async function worldNames(): Promise<Record<string, string>> {
   const mod: { default: Record<string, string> } = await import("../../../content/i18n/world/en.json");
   return mod.default;
 }
+
+/**
+ * One catalog: the simulation's texts (content/i18n: error keys, plane and
+ * holiday names, notifications) plus the UI's own; the UI wins on overlap.
+ */
+const en: Record<string, string> = { ...content, ...web };
 
 /** Initialises i18next with ICU MessageFormat and returns the translate function (ADR-0016). */
 export async function initI18n(locale: Locale): Promise<TFunction> {

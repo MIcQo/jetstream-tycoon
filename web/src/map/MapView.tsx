@@ -6,7 +6,7 @@ import type { Selection } from "../game/selection";
 import type { World } from "../world";
 import { progress, smoothTick } from "./flight";
 import { MAP_HEIGHT, MAP_WIDTH } from "./projection";
-import { IDENTITY, pan, type View, zoomAt } from "./transform";
+import { type Bounds, centreOn, clamp, IDENTITY, pan, type View, zoomAt } from "./transform";
 import type { WorldData } from "./worlddata";
 
 export interface MapViewProps {
@@ -18,6 +18,10 @@ export interface MapViewProps {
   updatedAt: number;
   selection: Selection | undefined;
   onSelect: (s: Selection) => void;
+  /** An airport to centre on; the map moves when this changes. */
+  focus?: { iata: string; zoom: number } | undefined;
+  /** Share of the map's height covered by a bottom sheet (phones), for centring. */
+  bottomInset?: number;
 }
 
 /** Below this zoom only airports the player uses (and large ones) are drawn. */
@@ -32,10 +36,15 @@ interface Frame {
   oy: number;
 }
 
-/** How the 1000×520 viewBox fits the element (like preserveAspectRatio="xMidYMid meet"). */
+/** How the 1000×520 viewBox covers the element (like preserveAspectRatio="xMidYMid slice"). */
 function fit(w: number, h: number): Frame {
-  const s = Math.min(w / MAP_WIDTH, h / MAP_HEIGHT);
+  const s = Math.max(w / MAP_WIDTH, h / MAP_HEIGHT);
   return { s, ox: (w - MAP_WIDTH * s) / 2, oy: (h - MAP_HEIGHT * s) / 2 };
+}
+
+/** The part of the viewBox the element shows. */
+function visible(f: Frame, w: number, h: number): Bounds {
+  return { x0: -f.ox / f.s, y0: -f.oy / f.s, x1: (w - f.ox) / f.s, y1: (h - f.oy) / f.s };
 }
 
 /**
@@ -43,16 +52,26 @@ function fit(w: number, h: number): Frame {
  * on a canvas above it, both under one pan/zoom transform. Mouse: drag and
  * wheel; touch: drag and pinch.
  */
-export function MapView({ t, data, world, tick, speed, updatedAt, selection, onSelect }: MapViewProps) {
+export function MapView({ t, data, world, tick, speed, updatedAt, selection, onSelect, focus, bottomInset = 0 }: MapViewProps) {
   const box = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [view, setView] = useState<View>(IDENTITY);
   const [size, setSize] = useState({ w: 1, h: 1 });
   const frame = fit(size.w, size.h);
+  const bounds = visible(frame, size.w, size.h);
 
   // Keep the canvas loop's inputs in a ref: it runs every frame without re-rendering.
-  const live = useRef({ view, frame, world, tick, speed, updatedAt, data });
-  live.current = { view, frame, world, tick, speed, updatedAt, data };
+  const live = useRef({ view, frame, bounds, world, tick, speed, updatedAt, data });
+  live.current = { view, frame, bounds, world, tick, speed, updatedAt, data };
+
+  useEffect(() => {
+    const a = focus && data.byIata.get(focus.iata);
+    if (a && focus) setView(centreOn(a.x, a.y, focus.zoom, live.current.bounds, bottomInset));
+    // Re-centre when the target changes or the element first gets its size.
+  }, [focus, data, size.w > 1]);
+
+  // Keep the view valid when the element is resized.
+  useEffect(() => setView((v) => clamp(v, bounds)), [size.w, size.h]);
 
   useEffect(() => {
     const el = box.current;
@@ -98,7 +117,7 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
       moved.current += Math.abs(dx) + Math.abs(dy);
       if (moved.current > CLICK_SLOP) {
         (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
-        setView((v) => pan(v, dx / f.s, dy / f.s));
+        setView((v) => pan(v, dx / f.s, dy / f.s, live.current.bounds));
       }
     } else if (ps.size === 2) {
       const [a, b] = [...ps.values()];
@@ -107,7 +126,7 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
         const before = Math.hypot(prev.x - other.x, prev.y - other.y);
         const after = Math.hypot(e.clientX - other.x, e.clientY - other.y);
         const [mx, my] = toBox({ clientX: (e.clientX + other.x) / 2, clientY: (e.clientY + other.y) / 2 });
-        if (before > 0) setView((v) => zoomAt(v, after / before, mx, my));
+        if (before > 0) setView((v) => zoomAt(v, after / before, mx, my, live.current.bounds));
       }
       moved.current = CLICK_SLOP + 1;
     }
@@ -119,7 +138,7 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
   const onWheel = (e: WheelEvent) => {
     e.preventDefault();
     const [mx, my] = toBox(e);
-    setView((v) => zoomAt(v, Math.exp(-e.deltaY * 0.0015), mx, my));
+    setView((v) => zoomAt(v, Math.exp(-e.deltaY * 0.0015), mx, my, live.current.bounds));
   };
   useEffect(() => {
     const el = box.current;
@@ -136,7 +155,8 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
     else if (iso2) onSelect({ kind: "country", iso2 });
   };
 
-  const zoomButton = (factor: number) => setView((v) => zoomAt(v, factor, MAP_WIDTH / 2, MAP_HEIGHT / 2));
+  const zoomButton = (factor: number) =>
+    setView((v) => zoomAt(v, factor, (bounds.x0 + bounds.x1) / 2, (bounds.y0 + bounds.y1) / 2, bounds));
 
   // Static layers memoised on their real inputs.
   const owners = countries(world);
@@ -194,7 +214,7 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
 
   return (
     <div class="map" ref={box} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp} onClick={onClick}>
-      <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={t("map.label")}>
+      <svg viewBox={`0 0 ${MAP_WIDTH} ${MAP_HEIGHT}`} preserveAspectRatio="xMidYMid slice" role="img" aria-label={t("map.label")}>
         <defs>
           {/* Patterns make ownership visible without relying on colour. */}
           <pattern id="own-hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -205,7 +225,7 @@ export function MapView({ t, data, world, tick, speed, updatedAt, selection, onS
           </pattern>
         </defs>
         <g transform={`translate(${view.x} ${view.y}) scale(${view.k})`} style={{ "--k": view.k }}>
-          <rect width={MAP_WIDTH} height={MAP_HEIGHT} class="sea" />
+          <rect x={-MAP_WIDTH} y={-MAP_HEIGHT} width={MAP_WIDTH * 3} height={MAP_HEIGHT * 3} class="sea" />
           <g class="countries">{countryLayer}</g>
           <g class="airports">{airportLayer}</g>
         </g>
@@ -244,6 +264,7 @@ function usedAirports(world: World | undefined, data: WorldData): Map<string, st
 interface Live {
   view: View;
   frame: Frame;
+  bounds: Bounds;
   world: World | undefined;
   tick: number;
   speed: number;

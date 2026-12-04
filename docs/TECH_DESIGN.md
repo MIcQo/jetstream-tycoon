@@ -654,6 +654,12 @@ The server is stateless, so it scales horizontally.
 - **Layout**: responsive. Desktop has a side panel; mobile has a bottom sheet plus a tab bar (Map · Fleet · Routes · Finance · Offers). Touch targets ≥ 44 px.
 - **Platform adapter** (`src/platform/`): storage, secure tokens, sign-in, haptics, lifecycle. The web implementation and Capacitor plugins share one interface.
 - **Capacitor plugins**: App, Filesystem, Preferences, Haptics, Local Notifications (e.g. "Your loan payment is due" when you return), Sign in with Apple, Google Auth, Secure Storage.
+- **Game UI (M4)** (`web/src/ui`, `web/src/map`):
+  - A top bar shows the day, cash and speed. The map sits beside a side panel (desktop) or under a bottom sheet (≤ 800 px wide). A tab bar switches between Map (selection), Fleet, Routes and Finance.
+  - Panels: country (buy), airport (open, upgrade, lease or end landing rights, open a route with a forecast), route (price, planes, close), plane (move, take off route, sell), fleet (buy models from the catalog) and finance (today's ledger, net worth, 14-day operating bars).
+  - Every action button asks the simulation for a **quote** (`useQuote`: the command is validated and dry-run), so it shows the exact cost, or is disabled with the error text.
+  - The map covers its element (`xMidYMid slice`). Pan and zoom are limited to the visible rectangle, and selections are centred above the bottom sheet on phones.
+  - World data and the simulation's i18n catalog (`content/i18n/en.json`, e.g. plane names and errors) load into the UI.
 - **Performance budget**: ≤ 300 map paths visible, `requestAnimationFrame` plane animation, simulation off the main thread.
 
 ## 15. Testing

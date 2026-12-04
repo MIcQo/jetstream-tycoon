@@ -38,6 +38,18 @@ describe("transform", () => {
     expect(clamp({ k: 0.1, x: 5, y: 5 })).toEqual(IDENTITY);
   });
 
+  it("limits panning to the visible rectangle", () => {
+    // A portrait element shows only the middle 200 units of the width at zoom 1.
+    const b = { x0: 400, y0: 0, x1: 600, y1: 520 };
+    expect(pan(IDENTITY, 300, 0, b).x).toBe(300);
+    expect(pan(IDENTITY, 500, 0, b).x).toBe(400); // the left map edge stops at the left of the view
+    expect(pan(IDENTITY, -500, 0, b).x).toBe(-400);
+    // Wider than the map: centred.
+    expect(clamp(IDENTITY, { x0: -100, y0: 0, x1: 1100, y1: 520 }).x).toBe(0);
+    const c = centreOn(250, 130, 2, b, 0.5);
+    expect(toMap(c, 500, 130)).toEqual([250, 130]); // middle of the top half
+  });
+
   it("centres on a point", () => {
     const v = centreOn(250, 130, 2);
     expect(toMap(v, 500, 260)).toEqual([250, 130]);
