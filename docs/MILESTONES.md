@@ -114,11 +114,15 @@ Each milestone has a goal, its scope (issues), exit criteria and the owning agen
 - **Exit**: price changes visibly shift load factor and profit; forecast matches the simulation within 5%. Checked by `bridge.TestForecastMatchesNextDay` (passengers, revenue, fuel, fees within 5%, seat- and demand-limited) and the `make e2e` step "a fare change shifts the route forecast".
 
 ### M6 — Network strategy
-- Hubs (level ≥ 3, limits).
-- Connecting passengers through hubs (seat allocation, fares).
-- Aging, condition, overhaul.
-- Used-plane market + selling.
-- **Exit**: a hub network beats point-to-point in a golden scenario.
+| # | Issue | Area | Agent | Size |
+|---|---|---|---|---|
+| 6.1 | Hubs: `designateHub`/`removeHub`, level ≥ 3, hub slots (#101) | sim, web | sim | S |
+| 6.2 | Connecting passengers through hubs: seat allocation, fares, boarding, hub flows (#102) | sim, web | sim | M |
+| 6.3 | Overhaul and over-age reliability (#103) | sim, web | sim | S |
+| 6.4 | Used-plane market: weekly offers, selling into it, `buyUsedPlane` (#104) | sim, web | sim | S |
+| 6.5 | Exit scenario: hub network vs point-to-point (#105) | sim | qa | S |
+
+- **Exit**: a hub network beats point-to-point in a golden scenario. Checked by `sim.TestHubNetworkBeatsPointToPoint` (GB, seed 61: London–Aberdeen and London–Belfast, one plane each, the second bought used; tickets − fuel − fees over days 11–39 are about 7% higher with London as a hub than without) and the golden script `07_hub_network`.
 
 ### M7 — Events, investments, missions
 - Event scheduler (weights, cooldowns, conditions), prompts with expiry, delayed reveals.

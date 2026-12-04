@@ -1,0 +1,15 @@
+{
+  "name": "hub_network",
+  "game": { "seed": 61, "airlineName": "Hub Air", "homeCountry": "GB", "difficulty": "normal" },
+  "days": 40,
+  "steps": [
+    { "atTick": 0, "command": { "type": "activateAirport", "airport": "ABZ" } },
+    { "atTick": 0, "command": { "type": "activateAirport", "airport": "BFS" } },
+    { "atTick": 1, "command": { "type": "designateHub", "airport": "BFS" } },
+    { "atTick": 2, "command": { "type": "openRoute", "from": "LHR", "to": "ABZ" } },
+    { "atTick": 2, "command": { "type": "openRoute", "from": "LHR", "to": "BFS" } },
+    { "atTick": 3, "command": { "type": "assignPlane", "plane": "pl1", "route": "rt2" } },
+    { "atTick": 240, "command": { "type": "buyUsedPlane", "offer": "u8-6" } },
+    { "atTick": 241, "command": { "type": "assignPlane", "plane": "pl4", "route": "rt3" } }
+  ]
+}
