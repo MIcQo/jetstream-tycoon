@@ -62,5 +62,9 @@
   "errors.cmd.route_exists": "You already fly that route.",
   "errors.cmd.no_route_slot": "No free route slot at one of the airports: upgrade it or close a route.",
   "errors.cmd.price_out_of_range": "That price is too far from the usual fare.",
-  "errors.cmd.route_uses_airport": "Close your routes at that airport first."
+  "errors.cmd.route_uses_airport": "Close your routes at that airport first.",
+  "map.label": "World map",
+  "map.zoom": "Zoom",
+  "map.zoom_in": "Zoom in",
+  "map.zoom_out": "Zoom out"
 }

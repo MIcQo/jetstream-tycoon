@@ -1,3 +1,5 @@
+import "./styles.css";
+
 import { render } from "preact";
 
 import { initI18n } from "./i18n";

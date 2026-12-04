@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import { useEffect, useMemo } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 
 import { GameSession } from "../game/session";
 import { useStore } from "../game/store";
@@ -7,6 +7,9 @@ import { formatMoney, type Locale } from "../i18n/locale";
 import type { ErrorReporter } from "../platform/sentry";
 import type { Lifecycle, SaveStore } from "../platform/types";
 import type { Speed } from "../worker/protocol";
+import type { Selection } from "../game/selection";
+import { MapView } from "../map/MapView";
+import { loadWorldData, type WorldData } from "../map/worlddata";
 import { NewGame } from "./NewGame";
 
 const SPEEDS: Speed[] = [0, 1, 2, 4];
@@ -39,6 +42,13 @@ export function App({ t, locale, lifecycle, reporter, saves }: AppProps) {
   const view = useStore(game.store, (s) => s.view);
   const errorKey = useStore(game.store, (s) => s.errorKey);
   const options = useStore(game.store, (s) => s.options);
+  const world = useStore(game.store, (s) => s.world);
+  const updatedAt = useStore(game.store, (s) => s.updatedAt);
+  const [data, setData] = useState<WorldData | undefined>();
+  const [selection, setSelection] = useState<Selection | undefined>();
+  useEffect(() => {
+    loadWorldData().then(setData, () => game.store.set({ errorKey: "errors.sim.load_failed" }));
+  }, [game]);
 
   return (
     <main>
@@ -53,6 +63,11 @@ export function App({ t, locale, lifecycle, reporter, saves }: AppProps) {
           onStart={(p) => game.newGame(p)}
           onCancel={view ? () => game.backToGame() : undefined}
         />
+      )}
+      {screen === "game" && view && data && (
+        <div class="map-frame">
+          <MapView t={t} data={data} world={world} tick={view.tick} speed={view.speed} updatedAt={updatedAt} selection={selection} onSelect={setSelection} />
+        </div>
       )}
       {screen === "game" && view && (
         <section>
