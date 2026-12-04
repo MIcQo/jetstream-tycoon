@@ -79,3 +79,53 @@ func Schedule(p *state.Plane, r *state.Route, m content.PlaneModel, turnaround i
 	}
 	return legs
 }
+
+// Offered is the capacity a route's planes offer in a window: seats per class
+// and direction, and departures per direction.
+type Offered struct {
+	EcoOut, EcoBack, BizOut, BizBack int
+	DepsOut, DepsBack                int
+	// Legs lists the departures with their plane, for cost estimates.
+	Legs []PlaneLeg
+}
+
+// PlaneLeg is one scheduled departure of a plane.
+type PlaneLeg struct {
+	Plane *state.Plane
+	Model content.PlaneModel
+	Out   bool
+}
+
+// Offer simulates a route's planes from tick `start` to tick `to` (as if
+// every flight went to plan) and counts the departures at or after `from`.
+// The Demand system uses start = from (the rest of today); the forecast starts
+// now and counts only the next full day.
+func Offer(s *state.State, plane func(string) (content.PlaneModel, bool), r *state.Route, turnaround int, start, to, from int64) Offered {
+	var o Offered
+	for _, pid := range r.PlaneIDs {
+		p, ok := s.Planes[pid]
+		if !ok {
+			continue
+		}
+		model, ok := plane(p.ModelID)
+		if !ok {
+			continue
+		}
+		for _, leg := range Schedule(p, r, model, turnaround, start, to) {
+			if leg.Tick < from {
+				continue
+			}
+			o.Legs = append(o.Legs, PlaneLeg{Plane: p, Model: model, Out: leg.Out})
+			if leg.Out {
+				o.EcoOut += p.SeatsEco
+				o.BizOut += p.SeatsBiz
+				o.DepsOut++
+			} else {
+				o.EcoBack += p.SeatsEco
+				o.BizBack += p.SeatsBiz
+				o.DepsBack++
+			}
+		}
+	}
+	return o
+}

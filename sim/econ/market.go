@@ -21,6 +21,11 @@ func BackgroundAttractiveness(c *content.Content, ref int64, bg state.Background
 // the other routes and the market's background carriers (TECH_DESIGN §7.3):
 // A_i / (Σ A_routes + Σ A_background), or min(1, A) when a route is alone.
 func MarketShares(s *state.State, c *content.Content, w *content.World, rs []*state.Route, bg []state.BackgroundCarrier, a, b End, class Class) []float64 {
+	return MarketSharesAll(s, c, w, rs, bg, a, b, class)[:len(rs)]
+}
+
+// MarketSharesAll is MarketShares followed by the background carriers' shares.
+func MarketSharesAll(s *state.State, c *content.Content, w *content.World, rs []*state.Route, bg []state.BackgroundCarrier, a, b End, class Class) []float64 {
 	attr := make([]float64, 0, len(rs)+len(bg))
 	for _, r := range rs {
 		attr = append(attr, AttractivenessClass(s, c, w, r, class))
@@ -31,5 +36,5 @@ func MarketShares(s *state.State, c *content.Content, w *content.World, rs []*st
 			attr = append(attr, BackgroundAttractiveness(c, ref, carrier, class))
 		}
 	}
-	return Shares(attr)[:len(rs)]
+	return Shares(attr)
 }

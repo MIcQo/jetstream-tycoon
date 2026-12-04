@@ -21,7 +21,7 @@ export type Command =
 export type SimQuery =
   | { type: "catalog" }
   | { type: "quote"; command: Command }
-  | { type: "routeForecast"; from: string; to: string; priceCents?: number };
+  | { type: "routeForecast"; from?: string; to?: string; route?: string; priceCents?: number; priceBizCents?: number };
 
 export interface PlaneModel {
   id: string;
@@ -63,6 +63,49 @@ export interface Quote {
   cashDeltaCents: number;
 }
 
+/** One fare class of a forecast (sim/econ/forecast.go). */
+export interface ClassForecast {
+  demand: number;
+  share: number;
+  pax: number;
+  seats: number;
+  loadFactor: number;
+  revenueCents: number;
+}
+
+/** A route's next full day at the tried fares. */
+export interface Forecast {
+  km: number;
+  refEcoCents: number;
+  refBizCents: number;
+  priceEcoCents: number;
+  priceBizCents: number;
+  eco: ClassForecast;
+  biz: ClassForecast;
+  flights: number;
+  revenueCents: number;
+  fuelCents: number;
+  feesCents: number;
+  upkeepCents: number;
+  profitCents: number;
+}
+
+/** Another seller on the market: an airline's route or a background carrier. */
+export interface Competitor {
+  airline?: string;
+  carrier?: string;
+  priceEcoCents: number;
+  priceBizCents: number;
+  seatsPerDay: number;
+  share: number;
+}
+
+export interface MonthOutlook {
+  year: number;
+  month: number;
+  demand: number;
+}
+
 export interface RouteForecast {
   ok: boolean;
   km: number;
@@ -70,6 +113,9 @@ export interface RouteForecast {
   priceCents: number;
   demandPerDay: number;
   share: number;
+  forecast?: Forecast;
+  competitors?: Competitor[];
+  outlook?: MonthOutlook[];
 }
 
 export interface QueryResults {

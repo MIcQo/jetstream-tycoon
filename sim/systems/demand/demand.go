@@ -108,36 +108,14 @@ func anyStale(s *state.State, today int64) bool {
 	return false
 }
 
-// pools counts the seats and departures a route's planes offer in each
-// direction in ticks [from, to] and caps each directional pool at the seats of
-// its class.
+// pools caps each directional pool at the seats of its class offered in ticks
+// [from, to] (econ.Offer).
 func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *state.Route, turnaround int, from, to int64, perDir, perDirBiz int) state.RouteDay {
-	var ecoOut, ecoBack, bizOut, bizBack, depsOut, depsBack int
-	for _, pid := range r.PlaneIDs {
-		p, ok := s.Planes[pid]
-		if !ok {
-			continue
-		}
-		model, ok := plane(p.ModelID)
-		if !ok {
-			continue
-		}
-		for _, leg := range econ.Schedule(p, r, model, turnaround, from, to) {
-			if leg.Out {
-				ecoOut += p.SeatsEco
-				bizOut += p.SeatsBiz
-				depsOut++
-			} else {
-				ecoBack += p.SeatsEco
-				bizBack += p.SeatsBiz
-				depsBack++
-			}
-		}
-	}
+	o := econ.Offer(s, plane, r, turnaround, from, to, from)
 	return state.RouteDay{
-		PoolOut: min(perDir, ecoOut), PoolBack: min(perDir, ecoBack),
-		PoolOutBiz: min(perDirBiz, bizOut), PoolBackBiz: min(perDirBiz, bizBack),
-		DepsOut: depsOut, DepsBack: depsBack,
-		Offered: ecoOut + ecoBack + bizOut + bizBack,
+		PoolOut: min(perDir, o.EcoOut), PoolBack: min(perDir, o.EcoBack),
+		PoolOutBiz: min(perDirBiz, o.BizOut), PoolBackBiz: min(perDirBiz, o.BizBack),
+		DepsOut: o.DepsOut, DepsBack: o.DepsBack,
+		Offered: o.EcoOut + o.EcoBack + o.BizOut + o.BizBack,
 	}
 }

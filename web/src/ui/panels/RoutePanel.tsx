@@ -6,19 +6,23 @@ import { Action } from "../Action";
 import { useUi } from "../context";
 import { airportName, formatMoney, number, percent } from "../format";
 import { Facts, Section } from "./common";
+import { Competitors, FareSlider, ForecastFacts, OutlookBars, useForecast } from "./Forecast";
 
 export function RoutePanel({ id }: { id: string }) {
   const { t, locale, game, data, select } = useUi();
   const world = useStore(game.store, (s) => s.world);
   const catalog = useStore(game.store, (s) => s.catalog);
   const r = routes(world)[id];
-  const [price, setPrice] = useState<number | undefined>();
+  const [eco, setEco] = useState<number | undefined>();
+  const [biz, setBiz] = useState<number | undefined>();
   const [plane, setPlane] = useState("");
+  const ecoDollars = eco ?? (r ? Math.round(r.priceEcoCents / 100) : 0);
+  const bizDollars = biz ?? (r ? Math.round(r.priceBizCents / 100) : 0);
+  const fc = useForecast(r && r.airlineId === PLAYER ? { type: "routeForecast", route: id, priceCents: ecoDollars * 100, priceBizCents: bizDollars * 100 } : undefined);
   if (!r || r.airlineId !== PLAYER) return <p class="hint">{t("panel.route.gone")}</p>;
   const assigned = (r.planeIds ?? []).map((pid) => planes(world)[pid]).filter((p) => p !== undefined);
   const free = sorted(planes(world)).filter((p) => p.airlineId === PLAYER && p.routeId !== id);
   const pick = free.some((p) => p.id === plane) ? plane : (free[0]?.id ?? "");
-  const dollars = price ?? Math.round(r.priceEcoCents / 100);
   const modelName = (m: string) => t(catalog?.planes.find((x) => x.id === m)?.nameKey ?? m);
 
   return (
@@ -35,19 +39,18 @@ export function RoutePanel({ id }: { id: string }) {
         ]}
       />
       <Section title={t("panel.route.price")}>
-        <div class="row">
-          <button type="button" onClick={() => setPrice(Math.max(1, Math.round(dollars * 0.9)))} aria-label={t("panel.route.cheaper")}>
-            −10%
-          </button>
-          <label class="field inline">
-            <span class="sr-only">{t("panel.route.price")}</span>
-            <input type="number" min={1} value={dollars} onInput={(e) => setPrice(Number(e.currentTarget.value) || 1)} />
-          </label>
-          <button type="button" onClick={() => setPrice(Math.round(dollars * 1.1))} aria-label={t("panel.route.dearer")}>
-            +10%
-          </button>
-        </div>
-        <Action cmd={{ type: "setPrice", route: id, priceCents: dollars * 100 }} label={t("panel.route.set_price")} onDone={() => setPrice(undefined)} />
+        <FareSlider label={t("panel.forecast.eco")} refCents={fc?.forecast?.refEcoCents ?? r.priceEcoCents} dollars={ecoDollars} onInput={setEco} testId="fare-eco" />
+        <FareSlider label={t("panel.forecast.biz")} refCents={fc?.forecast?.refBizCents ?? r.priceBizCents} dollars={bizDollars} onInput={setBiz} testId="fare-biz" />
+        <h3>{t("panel.forecast.title")}</h3>
+        {fc?.forecast ? <ForecastFacts f={fc.forecast} /> : <p class="hint">{t("app.loading.sim")}</p>}
+        <Action
+          cmd={{ type: "setPrice", route: id, priceCents: ecoDollars * 100, priceBizCents: bizDollars * 100 }}
+          label={t("panel.route.set_price")}
+          onDone={() => {
+            setEco(undefined);
+            setBiz(undefined);
+          }}
+        />
       </Section>
       <Section title={t("panel.route.planes")}>
         {assigned.length === 0 && <p class="hint">{t("panel.route.no_planes")}</p>}
@@ -77,6 +80,8 @@ export function RoutePanel({ id }: { id: string }) {
           </>
         )}
       </Section>
+      {fc?.outlook && <OutlookBars months={fc.outlook} />}
+      {fc?.competitors && <Competitors list={fc.competitors} />}
       <Action cmd={{ type: "closeRoute", route: id }} label={t("panel.route.close")} />
     </div>
   );

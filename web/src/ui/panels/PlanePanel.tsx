@@ -13,6 +13,7 @@ export function PlanePanel({ id }: { id: string }) {
   const catalog = useStore(game.store, (s) => s.catalog);
   const p = planes(world)[id];
   const [target, setTarget] = useState("");
+  const [bizSeats, setBizSeats] = useState<number | undefined>();
   if (!p || p.airlineId !== PLAYER) return <p class="hint">{t("panel.plane.gone")}</p>;
   const m = catalog?.planes.find((x) => x.id === p.modelId);
   const myRoutes = sorted(routes(world)).filter((r) => r.airlineId === PLAYER && r.id !== p.routeId);
@@ -33,7 +34,7 @@ export function PlanePanel({ id }: { id: string }) {
       <Facts
         rows={[
           [t("panel.plane.status"), where],
-          [t("panel.plane.seats"), p.seatsEco + p.seatsBiz],
+          [t("panel.plane.seats"), t("panel.plane.seats_detail", { eco: p.seatsEco, biz: p.seatsBiz })],
           [t("panel.plane.range"), m ? t("panel.route.km", { km: number(m.rangeKm, locale) }) : "–"],
           [t("panel.plane.condition"), percent(p.condition, locale)],
           [t("panel.plane.age"), t("panel.plane.age_days", { days: p.ageDays })],
@@ -64,7 +65,25 @@ export function PlanePanel({ id }: { id: string }) {
         )}
         {p.routeId && <Action cmd={{ type: "unassignPlane", plane: id }} label={t("panel.plane.unassign")} />}
       </Section>
+      <SeatConfig id={id} eco={p.seatsEco} biz={p.seatsBiz} value={bizSeats} onInput={setBizSeats} />
       <Action cmd={{ type: "sellPlane", plane: id }} label={t("panel.plane.sell")} />
     </div>
+  );
+}
+
+/** Business seats take two economy seats each (TECH_DESIGN §7.1). */
+function SeatConfig(props: { id: string; eco: number; biz: number; value: number | undefined; onInput: (n: number | undefined) => void }) {
+  const { t } = useUi();
+  const units = props.eco + 2 * props.biz;
+  const biz = props.value ?? props.biz;
+  return (
+    <Section title={t("panel.plane.seat_config")}>
+      <label class="field">
+        <span>{t("panel.plane.seats_detail", { eco: units - 2 * biz, biz })}</span>
+        <input type="range" data-testid="seat-biz" min={0} max={Math.floor(units / 2)} step={1} value={biz} onInput={(e) => props.onInput(Number(e.currentTarget.value))} />
+      </label>
+      <p class="hint">{t("panel.plane.seat_config_hint")}</p>
+      <Action cmd={{ type: "configureSeats", plane: props.id, biz }} label={t("panel.plane.reconfigure")} onDone={() => props.onInput(undefined)} />
+    </Section>
   );
 }

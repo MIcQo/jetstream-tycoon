@@ -65,6 +65,18 @@ async function playLoop(page, pick) {
   );
 }
 
+/** Pause, move the economy fare slider: the forecast must change (M5.4). */
+async function priceShiftsForecast(page) {
+  await page.getByRole("button", { name: "Pause" }).click().catch(() => {});
+  const forecast = page.getByTestId("forecast");
+  await forecast.waitFor();
+  const before = await forecast.textContent();
+  const slider = page.getByTestId("fare-eco");
+  const max = await slider.getAttribute("max");
+  await slider.fill(max ?? "1");
+  await page.waitForFunction((b) => document.querySelector('[data-testid="forecast"]')?.textContent !== b, before, { timeout: 10_000 });
+}
+
 async function run(name, options, pick) {
   const ctx = await browser.newContext(options);
   const page = await ctx.newPage();
@@ -75,6 +87,8 @@ async function run(name, options, pick) {
     await newGame(page, `${name} Air`);
     await playLoop(page, (sel) => pick(page, sel));
     check(true, `${name}: the M3 loop is playable and the route earns ticket revenue`);
+    await priceShiftsForecast(page);
+    check(true, `${name}: a fare change shifts the route forecast`);
   } catch (e) {
     check(false, `${name}: ${e.message.split("\n").slice(0, 12).join("\n")}`);
     await page.screenshot({ path: `e2e-${name}.png` }).catch(() => {});

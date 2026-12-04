@@ -104,12 +104,14 @@ Each milestone has a goal, its scope (issues), exit criteria and the owning agen
 - **Exit**: the full M3 loop is playable by touch and mouse at ≥ 30 fps on a mid-range phone. Checked by `make e2e` (CI job "E2E"): on a Pixel 7 profile with the CPU throttled 4×, the map holds about 50 fps while planes fly and it is panned.
 
 ### M5 — Pricing depth
-- Seat classes + seat config/reconfigure.
-- Per-class prices and elasticity, reference prices.
-- Background carriers and market share.
-- `routeForecast` query + price slider preview.
-- Seasons/holidays modifiers + 12-month outlook.
-- **Exit**: price changes visibly shift load factor and profit; forecast matches the simulation within 5%.
+| # | Issue | Area | Agent | Size |
+|---|---|---|---|---|
+| 5.1 | Game calendar; Season system: seasons and holidays as demand modifiers (#97) | sim, content | sim | S |
+| 5.2 | Seat classes: per-class demand, fares, elasticity, pools; `configureSeats` (#98) | sim | sim | M |
+| 5.3 | Background carriers, market shares, Competition system (#99) | sim, content | sim | M |
+| 5.4 | Route forecast per class, competitors, 12-month outlook; fare sliders and seat layout UI (#100) | sim, web | frontend | M |
+
+- **Exit**: price changes visibly shift load factor and profit; forecast matches the simulation within 5%. Checked by `bridge.TestForecastMatchesNextDay` (passengers, revenue, fuel, fees within 5%, seat- and demand-limited) and the `make e2e` step "a fare change shifts the route forecast".
 
 ### M6 — Network strategy
 - Hubs (level ≥ 3, limits).

@@ -574,3 +574,23 @@ button.link {
     transition: none;
   }
 }
+
+.bars.outlook {
+  height: 60px;
+}
+
+.bar-labels {
+  display: flex;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.bar-labels span {
+  flex: 1;
+  text-align: center;
+}
+
+input[type="range"] {
+  width: 100%;
+}

@@ -33,3 +33,8 @@ export function percent(x: number, locale: Locale): string {
 export function number(x: number, locale: Locale): string {
   return new Intl.NumberFormat(locale === "en-XA" ? "en" : locale, { maximumFractionDigits: 0 }).format(x);
 }
+
+/** Short month name (1–12) in the player's locale. */
+export function monthName(month: number, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale === "en-XA" ? "en" : locale, { month: "short", timeZone: "UTC" }).format(Date.UTC(2001, month - 1, 1));
+}

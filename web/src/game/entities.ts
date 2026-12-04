@@ -75,6 +75,7 @@ export interface Route {
   from: string;
   to: string;
   priceEcoCents: number;
+  priceBizCents: number;
   planeIds: string[] | null;
   openedTick: number;
   km: number;

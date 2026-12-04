@@ -40,6 +40,9 @@ func TestQuery(t *testing.T) {
 	if !f.OK || f.Km < 500 || f.Km > 600 || f.RefPriceCents <= 0 || f.PriceCents != f.RefPriceCents || f.DemandPerDay <= 0 || f.Share <= 0 {
 		t.Errorf("forecast = %+v", f)
 	}
+	if len(f.Outlook) != 12 || f.Outlook[0].Demand <= 0 || f.Forecast.RefBizCents <= f.Forecast.RefEcoCents {
+		t.Errorf("outlook/forecast = %+v / %+v", f.Outlook, f.Forecast)
+	}
 	dear := decode[bridge.RouteForecast](t, must(t)(s.Query(`{"type":"routeForecast","from":"LHR","to":"EDI","priceCents":`+itoa(f.RefPriceCents*3)+`}`)))
 	if dear.Share >= f.Share {
 		t.Errorf("a higher price did not lower the share: %v vs %v", dear.Share, f.Share)

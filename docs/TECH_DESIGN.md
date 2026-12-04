@@ -113,7 +113,8 @@ sim.advance(ticks) → json{view, notifications, rejected, reports}             
 sim.delta() → Uint8Array                                                      // MessagePack: entities changed since the last snapshot/delta
 sim.query(json{type: "catalog"}) → json{planes, airportLevels}                 // static content for buy flows
 sim.query(json{type: "quote", command}) → json{ok, errorKey?, cashDeltaCents}  // validate + dry run on a copy: exact cost
-sim.query(json{type: "routeForecast", from, to, priceCents?}) → json{ok, km, refPriceCents, priceCents, demandPerDay, share}
+sim.query(json{type: "routeForecast", from?, to?, route?, priceCents?, priceBizCents?})
+  → json{ok, km, refPriceCents, priceCents, demandPerDay, share, forecast, competitors[], outlook[12]}   // §7.5
 ```
 Worker → UI messages carry an **uncompressed** MessagePack buffer, always sent with `transfer: [buf]`. The UI never needs a decompressor; gzip is used only between the simulation and `SaveStore` (ADR-0024).
 - **Commands and queries from the UI** go through the Worker with an id: `{kind: "command", id, cmd}` → `{kind: "commandResult", id, ok, errorKey?}` (validated now, applied at the next tick boundary; a later rejection at apply time arrives as `{kind: "error"}`), and `{kind: "query", id, query}` → `{kind: "queryResult", id, result | error}`. On the UI thread, `GameSession` (`web/src/game/session.ts`) owns the Worker and the SaveStore and keeps a small observable store (`Store`, `useStore`) with the screen, view, world, catalog and notifications.
@@ -132,7 +133,7 @@ Worker → UI messages carry an **uncompressed** MessagePack buffer, always sent
   - `seq` increases by 1 per message. If the UI sees a gap, it sends `resync` once and ignores updates until the fresh `init`.
 - **Request priority in the Worker**:
   - Commands and queries are handled **between ticks**, before the next tick runs.
-  - `routeForecast` queries are **coalesced**: a newer query for the same route replaces the queued one, so only the latest slider value is evaluated.
+  - `routeForecast` is cheap (no state copy, < 1 ms), so slider queries are answered in order; the UI keeps only the latest answer (`useForecast`). Coalescing in the Worker is the fallback if profiling shows a queue.
   - **Autosave is deferred**: at a day boundary the Worker first sends the tick delta, then answers pending queries, and only then encodes and writes the save (in a later macrotask). A slider never waits behind save encoding.
 - Build: standard Go `GOOS=js GOARCH=wasm` with `-trimpath -ldflags="-s -w"`, then `wasm-opt -Oz`. Served brotli-compressed from the CDN.
   - **Realistic budget**: ≤ 10 MB raw and **≤ 2.5 MB brotli** including `expr`, measured in M0 and enforced in CI.
@@ -325,6 +326,18 @@ Demand is calculated **only for routes that exist** (and connecting pairs throug
   - A **cancellation** costs reputation −1. The plane stays on the ground for the slot. Half of the boarded passengers go back to the pool, and nothing is paid.
   - Otherwise it books ticket revenue (×`revenue` mods, ×0.5 if delayed), fuel (`km · burn · (1 − efficiency) · fuel price · fuelPrice mods`) and the origin airport's fees. Fees are ×1.5 for a lessee; the owner gets 30% of a lessee's fees if the owner has departed from that airport itself within `activeServiceDays` (`Airport.OwnerDepartedTick`). It also applies condition wear, reputation −0.2 if delayed, and `Airline.Ops` / `Route.Today` counters.
   - The plane is busy until `depart + leg + delay + turnaround`.
+
+### 7.5 Route forecast and outlook (M5.4)
+`econ.RouteForecast` predicts a route's **next full game day** at the fares being tried, with the same code paths the systems use, so it cannot drift from them:
+- Capacity: `econ.Offer` simulates the route's planes from the current tick and counts each class's seats and departures per direction in the next day (the Demand system uses the same function for its pools).
+- Passengers per class: `Σ directions min(round(D_class/2 · share_class), seats)`, with `econ.ClassDemand` (today's modifiers, incl. season) and `econ.MarketShares` against the other airlines' routes and the market's background carriers.
+- Money: revenue `pax × fare`; fuel per leg as Flights books it (fuel price × `fuelPrice` mods); origin fees per passenger and landing (×1.5 for a lessee); one day of plane upkeep (× `upkeep` mods). Profit is the sum.
+- It assumes every flight goes to plan (no delays, cancellations or fuel move). `bridge.TestForecastMatchesNextDay` checks passengers, revenue, fuel and fees against the played day within 5%, seat-limited and demand-limited.
+- For a route not yet opened, there are no planes, so the forecast has demand and share but no seats.
+- `competitors`: each other seller's fares, seats a day and economy share at the tried fares.
+- `outlook` (`econ.Outlook`): 12 months from the current one, `BaseDemand × √(season_a · season_b)` on the 15th, holidays included. Events are left out: they are not known in advance.
+
+UI: the route panel has an economy and a business fare slider (0.5–2.5× the usual fare) with the forecast updating live, the outlook bars and the competitors list; the plane panel has a seat-layout slider (`configureSeats`).
 
 ### 7.2 Content files added
 `seasons.yaml`, `holidays.yaml` (by game-calendar dates), `competitors.yaml` (background carriers: name parts per region, behaviour profiles), `ai_personalities.yaml`, `difficulty.yaml`, `airline_names.yaml`, `missions/*.yaml` (templates: goal expression, parameter pickers, deadline, reward, penalty), `tutorial.yaml` (steps: textKey, highlight UI ID, `completeWhen` expression), `ads.yaml` (rewarded reward definitions as Effects/Actions).
@@ -663,7 +676,7 @@ The server is stateless, so it scales horizontally.
 - **Capacitor plugins**: App, Filesystem, Preferences, Haptics, Local Notifications (e.g. "Your loan payment is due" when you return), Sign in with Apple, Google Auth, Secure Storage.
 - **Game UI (M4)** (`web/src/ui`, `web/src/map`):
   - A top bar shows the day, cash and speed. The map sits beside a side panel (desktop) or under a bottom sheet (≤ 800 px wide). A tab bar switches between Map (selection), Fleet, Routes and Finance.
-  - Panels: country (buy), airport (open, upgrade, lease or end landing rights, open a route with a forecast), route (price, planes, close), plane (move, take off route, sell), fleet (buy models from the catalog) and finance (today's ledger, net worth, 14-day operating bars).
+  - Panels: country (buy), airport (open, upgrade, lease or end landing rights, open a route with a forecast), route (per-class fare sliders with live forecast, 12-month outlook, competitors, planes, close), plane (seat layout, move, take off route, sell), fleet (buy models from the catalog) and finance (today's ledger, net worth, 14-day operating bars).
   - Every action button asks the simulation for a **quote** (`useQuote`: the command is validated and dry-run), so it shows the exact cost, or is disabled with the error text.
   - Map performance: only airports inside the visible area are drawn. Taps select the **nearest** drawn airport within 12 px, with the player's own airports winning ties; dots take no pointer events, so close airports like LHR and LTN can both be picked. Theme colours for the canvas are read at most once a second. Quotes refresh once per game day and after a command applies, not on every cash change.
   - Accessibility: ownership has patterns as well as colours (hatch for yours, dots for rivals, dashed rival routes, striped loss bars). Dark mode follows the system. The welcome panel links to the home country and hub, so everything is reachable without the map. Controls have labels for screen readers.
