@@ -167,5 +167,7 @@
   "ledger.invest": "Investments",
   "ledger.fee_share": "Fee share",
   "panel.welcome.home": "Your home country: {country}",
-  "panel.welcome.hub": "Your hub: {airport}"
+  "panel.welcome.hub": "Your hub: {airport}",
+  "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
+  "errors.cmd.same_seat_config": "The plane already has that layout."
 }

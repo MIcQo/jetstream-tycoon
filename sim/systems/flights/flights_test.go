@@ -302,3 +302,19 @@ func TestFeeShareWindow(t *testing.T) {
 		}
 	}
 }
+
+// A plane being reconfigured stays on the ground until its downtime ends.
+func TestReconfiguredPlaneReturns(t *testing.T) {
+	e, _ := game(t)
+	s := e.State
+	p := s.Planes["pl1"]
+	p.State, p.BusyUntil = state.PlaneReconfig, 5
+	e.Advance(4)
+	if s.Player().Ops.Flights != 0 || p.State != state.PlaneReconfig {
+		t.Fatalf("flew during reconfiguration: %+v", p)
+	}
+	e.Advance(1)
+	if p.State != state.PlaneFlying || s.Player().Ops.Flights != 1 {
+		t.Errorf("did not return to service at tick 5: %+v", p)
+	}
+}

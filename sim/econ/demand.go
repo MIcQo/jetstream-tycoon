@@ -70,10 +70,62 @@ func Demand(s *state.State, c *content.Content, a, b End, km int) float64 {
 	return float64(BaseDemand(c, a, b, km) * DemandMods(s, a, b))
 }
 
+// Class is a fare class.
+type Class int
+
+// Fare classes.
+const (
+	Eco Class = iota
+	Biz
+)
+
+// BusinessShare is the business part of a market's demand: from
+// businessShareMin to businessShareMax by the two countries' average business
+// profile (0–1) (TECH_DESIGN §7.1).
+func BusinessShare(c *content.Content, a, b End) float64 {
+	d := c.Balance.Demand
+	profile := (a.Country.Stats.Business + b.Country.Stats.Business) / 2
+	return d.BusinessShareMin + float64((d.BusinessShareMax-d.BusinessShareMin)*detmath.Clamp(profile, 0, 1))
+}
+
+// BusinessMods is the season's business-class multiplier for a market: the
+// geometric mean of the two ends' businessDemand modifiers (as DemandMods).
+func BusinessMods(s *state.State, a, b End) float64 {
+	ma := effects.Apply(s, effects.StatBusinessDemand, 1, effects.Target{Country: a.Airport.ISO2, Airport: a.Airport.IATA})
+	mb := effects.Apply(s, effects.StatBusinessDemand, 1, effects.Target{Country: b.Airport.ISO2, Airport: b.Airport.IATA})
+	return detmath.Sqrt(float64(ma * mb))
+}
+
+// ClassDemand splits a market's daily demand into economy and business:
+// D_biz = D · businessShare · businessMods (at most D), D_eco = D − D_biz.
+func ClassDemand(s *state.State, c *content.Content, a, b End, km int) (eco, biz float64) {
+	d := Demand(s, c, a, b, km)
+	biz = min(d, float64(float64(d*BusinessShare(c, a, b))*BusinessMods(s, a, b)))
+	return d - biz, biz
+}
+
 // RefPrice is the reference economy fare: ($25 + $0.09/km) · wealthAvg, in cents.
 func RefPrice(c *content.Content, km int, wealthAvg float64) int64 {
 	p := c.Balance.Pricing
 	return detmath.RoundCents(float64(float64(float64(p.RefBaseCents)+float64(p.RefPerKmCents*float64(km))) * wealthAvg))
+}
+
+// RefPriceClass is the reference fare of a class: business is bizMultiplier ×
+// the economy fare.
+func RefPriceClass(c *content.Content, km int, wealthAvg float64, class Class) int64 {
+	ref := RefPrice(c, km, wealthAvg)
+	if class == Biz {
+		return detmath.RoundCents(float64(float64(ref) * c.Balance.Pricing.BizMultiplier))
+	}
+	return ref
+}
+
+// Elasticity of a class's price factor.
+func Elasticity(p content.PricingBalance, class Class) float64 {
+	if class == Biz {
+		return p.ElasticityBiz
+	}
+	return p.ElasticityEco
 }
 
 // PriceFactor is clamp((ref/price)^elasticity, min, max): cheaper than the
@@ -89,6 +141,16 @@ func PriceFactor(p content.PricingBalance, ref, price int64, elasticity float64)
 // ServiceFactor is base + w_c·avgCondition + w_l·avgPlaneLevel + w_a·airportLevel.
 func ServiceFactor(sb content.ServiceBalance, avgCondition, avgPlaneLevel, airportLevel float64) float64 {
 	return sb.Base + float64(sb.ConditionWeight*avgCondition) + float64(sb.PlaneLevelWeight*avgPlaneLevel) + float64(sb.AirportLevelWeight*airportLevel)
+}
+
+// ServiceFactorClass weighs the non-constant part businessMultiplier times for
+// business passengers, who care more about the product.
+func ServiceFactorClass(sb content.ServiceBalance, avgCondition, avgPlaneLevel, airportLevel float64, class Class) float64 {
+	v := ServiceFactor(sb, avgCondition, avgPlaneLevel, airportLevel)
+	if class == Biz {
+		return sb.Base + float64((v-sb.Base)*sb.BusinessMultiplier)
+	}
+	return v
 }
 
 // RepFactor is 0.5 + reputation/100.
@@ -113,17 +175,27 @@ func RouteFleet(s *state.State, r *state.Route) (avgCondition, avgLevel float64)
 // Attractiveness of an airline's route in economy class (TECH_DESIGN §7.0):
 // priceFactor · serviceFactor · repFactor · modifiers.
 func Attractiveness(s *state.State, c *content.Content, w *content.World, r *state.Route) float64 {
+	return AttractivenessClass(s, c, w, r, Eco)
+}
+
+// AttractivenessClass is a route's attractiveness in a fare class, with that
+// class's fare, reference fare, elasticity and service weight.
+func AttractivenessClass(s *state.State, c *content.Content, w *content.World, r *state.Route, class Class) float64 {
 	a, okA := EndOf(w, r.From)
 	b, okB := EndOf(w, r.To)
 	airline := s.Airlines[r.AirlineID]
 	if !okA || !okB || airline == nil {
 		return 0
 	}
-	ref := RefPrice(c, r.Km, WealthAvg(a, b))
-	pf := PriceFactor(c.Balance.Pricing, ref, r.PriceEcoCents, c.Balance.Pricing.ElasticityEco)
+	ref := RefPriceClass(c, r.Km, WealthAvg(a, b), class)
+	price := r.PriceEcoCents
+	if class == Biz {
+		price = r.PriceBizCents
+	}
+	pf := PriceFactor(c.Balance.Pricing, ref, price, Elasticity(c.Balance.Pricing, class))
 	cond, lvl := RouteFleet(s, r)
 	apLevel := float64(AirportLevel(s, a.Airport)+AirportLevel(s, b.Airport)) / 2
-	sf := ServiceFactor(c.Balance.Service, cond, lvl, apLevel)
+	sf := ServiceFactorClass(c.Balance.Service, cond, lvl, apLevel, class)
 	mods := effects.Apply(s, effects.StatAttractiveness, 1, effects.Target{Airline: string(r.AirlineID), Route: string(r.ID)})
 	v := float64(float64(float64(pf*sf)*RepFactor(airline.Reputation)) * mods)
 	return detmath.Finite(v, "attractiveness")

@@ -196,6 +196,7 @@ func (v *checker) balance(b Balance) {
 	v.integer("balance.aging.overhaulDays", int64(a.OverhaulDays), 0, 90)
 	v.num("balance.aging.dailyDepreciation", a.DailyDepreciation, 0.99, 1)
 	v.integer("balance.aging.reconfigureTicks", int64(a.ReconfigureTicks), 0, 24*30)
+	v.num("balance.aging.reconfigureCostShare", a.ReconfigureCostShare, 0, 0.5)
 
 	fu := b.Fuel
 	v.integer("balance.fuel.meanCentsPerUnit", fu.MeanCentsPerUnit, 1, 10_000)

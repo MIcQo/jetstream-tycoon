@@ -117,7 +117,7 @@ func TestPoolsExactly(t *testing.T) {
 	m, _ := b.Content.Plane("skylark_50")
 	check := func(rest float64, from int64) {
 		t.Helper()
-		total := econ.Demand(s, &b.Content, lhr, cdg, r.Km)
+		total, _ := econ.ClassDemand(s, &b.Content, lhr, cdg, r.Km)
 		share := econ.Shares([]float64{econ.Attractiveness(s, &b.Content, &b.World, r)})[0]
 		perDir := int(total*share/2*rest + 0.5)
 		out, back := 0, 0
@@ -145,4 +145,26 @@ func TestPoolsExactly(t *testing.T) {
 	r.Today.Day = 0
 	e.Advance(1) // tick 30: 18 of 24 ticks left
 	check(18.0/24, 30)
+}
+
+// Business pools follow business demand and are capped by business seats.
+func TestBusinessPools(t *testing.T) {
+	e, b := setup(t)
+	s := e.State
+	delete(s.Routes, "rt2")
+	r := s.Routes["rt1"]
+	r.PlaneIDs = []state.ID{"pl1"}
+	s.Planes["pl1"].SeatsBiz = 4
+	lhr, _ := econ.EndOf(&b.World, "LHR")
+	cdg, _ := econ.EndOf(&b.World, "CDG")
+	r.PriceBizCents = econ.RefPriceClass(&b.Content, r.Km, econ.WealthAvg(lhr, cdg), econ.Biz)
+	e.Advance(24)
+	if r.Today.PoolOutBiz <= 0 || r.Today.PoolOutBiz > 4*r.Today.DepsOut || r.Today.PoolBackBiz > 4*r.Today.DepsBack {
+		t.Errorf("business pools %+v", r.Today)
+	}
+	_, biz := econ.ClassDemand(s, &b.Content, lhr, cdg, r.Km)
+	share := econ.Shares([]float64{econ.AttractivenessClass(s, &b.Content, &b.World, r, econ.Biz)})[0]
+	if want := min(int(biz*share/2+0.5), 4*r.Today.DepsOut); r.Today.PoolOutBiz != want {
+		t.Errorf("business pool out %d, want %d", r.Today.PoolOutBiz, want)
+	}
 }

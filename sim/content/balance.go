@@ -73,6 +73,7 @@ type AgingBalance struct {
 	OverhaulDays          int     `json:"overhaulDays"`
 	DailyDepreciation     float64 `json:"dailyDepreciation"` // multiplied daily: 0.88^(1/365)
 	ReconfigureTicks      int     `json:"reconfigureTicks"`
+	ReconfigureCostShare  float64 `json:"reconfigureCostShare"` // of the plane's list price
 }
 
 // FuelBalance: p' = p + θ(μ − p) + σ·μ·Z + shock, clamped to [minFactor·μ, maxFactor·μ].

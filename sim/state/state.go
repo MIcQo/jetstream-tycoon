@@ -223,15 +223,19 @@ type Route struct {
 // (TECH_DESIGN §7.4). "Out" is From → To, "Back" is To → From. The Demand system
 // resets it at the start of each day; departures draw from it.
 type RouteDay struct {
-	Day      int64 `json:"day"`     // game day + 1 these pools are for (0 = none yet)
-	PoolOut  int   `json:"poolOut"` // passengers still waiting today
-	PoolBack int   `json:"poolBack"`
-	DepsOut  int   `json:"depsOut"` // scheduled departures still to come today
-	DepsBack int   `json:"depsBack"`
-	Pax      int   `json:"pax"` // boarded today, both directions
-	Seats    int   `json:"seats"`
-	Flights  int   `json:"flights"`
-	Revenue  int64 `json:"revenueCents"`
+	Day         int64 `json:"day"`     // game day + 1 these pools are for (0 = none yet)
+	PoolOut     int   `json:"poolOut"` // economy passengers still waiting today
+	PoolBack    int   `json:"poolBack"`
+	PoolOutBiz  int   `json:"poolOutBiz,omitempty"` // business passengers still waiting today
+	PoolBackBiz int   `json:"poolBackBiz,omitempty"`
+	DepsOut     int   `json:"depsOut"` // scheduled departures still to come today
+	DepsBack    int   `json:"depsBack"`
+	Pax         int   `json:"pax"` // boarded today, both directions, all classes
+	Seats       int   `json:"seats"`
+	PaxBiz      int   `json:"paxBiz,omitempty"` // of which business
+	SeatsBiz    int   `json:"seatsBiz,omitempty"`
+	Flights     int   `json:"flights"`
+	Revenue     int64 `json:"revenueCents"`
 }
 
 // Market is the competition on one airport pair.

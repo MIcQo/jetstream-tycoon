@@ -40,6 +40,9 @@ func (System) OnTick(c *engine.TickCtx) {
 		if p.State == state.PlaneFlying && s.Tick >= p.BusyUntil {
 			land(p)
 		}
+		if (p.State == state.PlaneReconfig || p.State == state.PlaneOverhaul) && s.Tick >= p.BusyUntil {
+			p.State = state.PlaneIdle // back from the hangar where it stood
+		}
 		if p.State != state.PlaneIdle || s.Tick < p.BusyUntil || p.RouteID == "" {
 			continue
 		}
@@ -92,14 +95,17 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 		effects.Apply(s, effects.StatReliability, 1, target))
 	outcome := Roll(pSuccess, b.Flights.DelayShareOfFailures, u1, u2)
 
-	// Board from today's pool for this direction.
-	pool, deps := &r.Today.PoolOut, &r.Today.DepsOut
+	// Board each class from today's pool for this direction.
+	pool, poolBiz, deps := &r.Today.PoolOut, &r.Today.PoolOutBiz, &r.Today.DepsOut
 	if !l.out {
-		pool, deps = &r.Today.PoolBack, &r.Today.DepsBack
+		pool, poolBiz, deps = &r.Today.PoolBack, &r.Today.PoolBackBiz, &r.Today.DepsBack
 	}
 	seats := econ.Seats(p)
-	boarded := min(seats, ceilDiv(*pool, max(1, *deps)))
-	*pool -= boarded
+	boardedEco := min(p.SeatsEco, ceilDiv(*pool, max(1, *deps)))
+	boardedBiz := min(p.SeatsBiz, ceilDiv(*poolBiz, max(1, *deps)))
+	boarded := boardedEco + boardedBiz
+	*pool -= boardedEco
+	*poolBiz -= boardedBiz
 	if *deps > 0 {
 		*deps--
 	}
@@ -110,12 +116,14 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	case Cancelled:
 		// Half of the passengers rebook onto a later departure today; the plane
 		// stays on the ground for the slot.
-		*pool += int(float64(float64(boarded) * b.Flights.CancelRebookShare))
+		*pool += int(float64(float64(boardedEco) * b.Flights.CancelRebookShare))
+		*poolBiz += int(float64(float64(boardedBiz) * b.Flights.CancelRebookShare))
 		a.Ops.Cancelled++
 		a.Reputation = detmath.Clamp(a.Reputation-b.Reputation.CancelPenalty, 0, 100)
 		p.BusyUntil = s.Tick + int64(flightTicks+b.Flights.TurnaroundTicks)
 		r.Today.Flights++
 		r.Today.Seats += seats
+		r.Today.SeatsBiz += p.SeatsBiz
 		return
 	case Delayed:
 		a.Ops.Delayed++
@@ -129,7 +137,8 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	if outcome == Delayed {
 		revenueFactor = float64(revenueFactor * b.Flights.DelayRevenueFactor)
 	}
-	revenue := detmath.RoundCents(float64(float64(float64(boarded)*float64(r.PriceEcoCents)) * revenueFactor))
+	fares := float64(float64(boardedEco)*float64(r.PriceEcoCents)) + float64(float64(boardedBiz)*float64(r.PriceBizCents))
+	revenue := detmath.RoundCents(float64(fares * revenueFactor))
 	a.Book(state.CatTickets, revenue)
 
 	fuelPrice := float64(s.Fuel.FuelPrice() * effects.Apply(s, effects.StatFuelPrice, 1, target))
@@ -154,7 +163,9 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 
 	r.Today.Flights++
 	r.Today.Seats += seats
+	r.Today.SeatsBiz += p.SeatsBiz
 	r.Today.Pax += boarded
+	r.Today.PaxBiz += boardedBiz
 	r.Today.Revenue += revenue
 }
 

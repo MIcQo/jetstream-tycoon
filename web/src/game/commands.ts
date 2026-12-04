@@ -12,9 +12,10 @@ export type Command =
   | { type: "sellPlane"; plane: string }
   | { type: "assignPlane"; plane: string; route: string }
   | { type: "unassignPlane"; plane: string }
-  | { type: "openRoute"; from: string; to: string; priceCents?: number }
+  | { type: "openRoute"; from: string; to: string; priceCents?: number; priceBizCents?: number }
   | { type: "closeRoute"; route: string }
-  | { type: "setPrice"; route: string; priceCents: number };
+  | { type: "setPrice"; route: string; priceCents?: number; priceBizCents?: number }
+  | { type: "configureSeats"; plane: string; biz: number };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =

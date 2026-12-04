@@ -110,9 +110,24 @@ func TestCloseRouteAndSetPrice(t *testing.T) {
 	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: state.PlayerID, RouteID: "rt1", State: state.PlaneFlying}
 	s.Routes["rt1"].PlaneIDs = []state.ID{"pl1"}
 
-	ref := s.Routes["rt1"].PriceEcoCents
-	if err := do(command.SetPrice{Route: "rt1", PriceCents: ref * 2}); err != nil || s.Routes["rt1"].PriceEcoCents != ref*2 || s.Routes["rt1"].PriceBizCents != ref*7 {
-		t.Errorf("set price: %v %+v", err, s.Routes["rt1"])
+	ref, refBiz := s.Routes["rt1"].PriceEcoCents, s.Routes["rt1"].PriceBizCents
+	if refBiz < ref*34/10 || refBiz > ref*36/10 {
+		t.Errorf("business reference fare %d for economy %d", refBiz, ref)
+	}
+	// One class at a time: the other keeps its fare.
+	if err := do(command.SetPrice{Route: "rt1", PriceCents: ref * 2}); err != nil || s.Routes["rt1"].PriceEcoCents != ref*2 || s.Routes["rt1"].PriceBizCents != refBiz {
+		t.Errorf("set economy price: %v %+v", err, s.Routes["rt1"])
+	}
+	if err := do(command.SetPrice{Route: "rt1", PriceBizCents: refBiz / 2}); err != nil || s.Routes["rt1"].PriceEcoCents != ref*2 || s.Routes["rt1"].PriceBizCents != refBiz/2 {
+		t.Errorf("set business price: %v %+v", err, s.Routes["rt1"])
+	}
+	for _, bad := range []command.SetPrice{{Route: "rt1"}, {Route: "rt1", PriceBizCents: refBiz * 11}, {Route: "rt1", PriceBizCents: 1}} {
+		if err := do(bad); !errors.Is(err, command.ErrPriceOutOfRange) {
+			t.Errorf("%+v: %v", bad, err)
+		}
+	}
+	if err := do(command.OpenRoute{From: "CDG", To: "BOD", PriceBizCents: 1}); !errors.Is(err, command.ErrPriceOutOfRange) {
+		t.Errorf("open with a bad business fare: %v", err)
 	}
 	if err := do(command.SetPrice{Route: "rt1", PriceCents: ref * 11}); !errors.Is(err, command.ErrPriceOutOfRange) {
 		t.Errorf("price ×11: %v", err)

@@ -54,5 +54,7 @@
   "errors.cmd.route_exists": "You already fly that route.",
   "errors.cmd.no_route_slot": "No free route slot at one of the airports: upgrade it or close a route.",
   "errors.cmd.price_out_of_range": "That price is too far from the usual fare.",
-  "errors.cmd.route_uses_airport": "Close your routes at that airport first."
+  "errors.cmd.route_uses_airport": "Close your routes at that airport first.",
+  "errors.cmd.seat_config": "That seat layout doesn't fit the plane.",
+  "errors.cmd.same_seat_config": "The plane already has that layout."
 }

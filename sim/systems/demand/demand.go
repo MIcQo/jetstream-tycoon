@@ -24,12 +24,13 @@ func (System) OnDay(c *engine.TickCtx) { update(c, true) }
 // rest of the day, pro rata; other routes keep theirs.
 func (System) OnTick(c *engine.TickCtx) { update(c, false) }
 
-// update splits each market's demand between the airlines flying it by
-// attractiveness (econ.Shares), then gives a route two directional pools:
+// update splits each market's demand per class (econ.ClassDemand) between the
+// airlines flying it by attractiveness in that class (econ.Shares), then gives
+// a route directional pools per class:
 //
-//	pool = min(round(D/2 · share · rest of day), seats its planes offer in that direction)
+//	pool = min(round(D_class/2 · share_class · rest of day), class seats offered in that direction)
 //
-// and the departures scheduled in each direction, which spreads the pool over
+// and the departures scheduled in each direction, which spreads the pools over
 // the day's flights. With all false, only routes without today's pools are set.
 func update(c *engine.TickCtx, all bool) {
 	s, data := c.State, c.Data
@@ -55,12 +56,15 @@ func update(c *engine.TickCtx, all bool) {
 		if !okA || !okB {
 			continue
 		}
-		total := econ.Demand(s, &data.Content, a, b, first.Km)
-		attr := make([]float64, len(ids))
+		eco, biz := econ.ClassDemand(s, &data.Content, a, b, first.Km)
+		attrEco := make([]float64, len(ids))
+		attrBiz := make([]float64, len(ids))
 		for i, id := range ids {
-			attr[i] = econ.Attractiveness(s, &data.Content, &data.World, s.Routes[id])
+			attrEco[i] = econ.AttractivenessClass(s, &data.Content, &data.World, s.Routes[id], econ.Eco)
+			attrBiz[i] = econ.AttractivenessClass(s, &data.Content, &data.World, s.Routes[id], econ.Biz)
 		}
-		shares := econ.Shares(attr)
+		shares := econ.Shares(attrEco)
+		sharesBiz := econ.Shares(attrBiz)
 
 		m, ok := s.Markets[key]
 		if !ok {
@@ -76,10 +80,12 @@ func update(c *engine.TickCtx, all bool) {
 				continue
 			}
 			m.LastShares[r.AirlineID] = shares[i]
-			perDir := int(float64(float64(float64(total*shares[i])/2)*rest) + 0.5)
-			next := pools(s, data.Content.Plane, r, turnaround, s.Tick, dayEnd, perDir)
+			perDir := int(float64(float64(float64(eco*shares[i])/2)*rest) + 0.5)
+			perDirBiz := int(float64(float64(float64(biz*sharesBiz[i])/2)*rest) + 0.5)
+			next := pools(s, data.Content.Plane, r, turnaround, s.Tick, dayEnd, perDir, perDirBiz)
 			if !all { // a mid-day recompute keeps today's counters
 				next.Pax, next.Seats, next.Flights, next.Revenue = r.Today.Pax, r.Today.Seats, r.Today.Flights, r.Today.Revenue
+				next.PaxBiz, next.SeatsBiz = r.Today.PaxBiz, r.Today.SeatsBiz
 			}
 			r.Today = next
 			r.Today.Day = today
@@ -100,9 +106,10 @@ func anyStale(s *state.State, today int64) bool {
 }
 
 // pools counts the seats and departures a route's planes offer in each
-// direction in ticks [from, to] and caps each directional pool at its seats.
-func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *state.Route, turnaround int, from, to int64, perDir int) state.RouteDay {
-	seatsOut, seatsBack, depsOut, depsBack := 0, 0, 0, 0
+// direction in ticks [from, to] and caps each directional pool at the seats of
+// its class.
+func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *state.Route, turnaround int, from, to int64, perDir, perDirBiz int) state.RouteDay {
+	var ecoOut, ecoBack, bizOut, bizBack, depsOut, depsBack int
 	for _, pid := range r.PlaneIDs {
 		p, ok := s.Planes[pid]
 		if !ok {
@@ -114,16 +121,19 @@ func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *sta
 		}
 		for _, leg := range econ.Schedule(p, r, model, turnaround, from, to) {
 			if leg.Out {
-				seatsOut += econ.Seats(p)
+				ecoOut += p.SeatsEco
+				bizOut += p.SeatsBiz
 				depsOut++
 			} else {
-				seatsBack += econ.Seats(p)
+				ecoBack += p.SeatsEco
+				bizBack += p.SeatsBiz
 				depsBack++
 			}
 		}
 	}
 	return state.RouteDay{
-		PoolOut: min(perDir, seatsOut), PoolBack: min(perDir, seatsBack),
+		PoolOut: min(perDir, ecoOut), PoolBack: min(perDir, ecoBack),
+		PoolOutBiz: min(perDirBiz, bizOut), PoolBackBiz: min(perDirBiz, bizBack),
 		DepsOut: depsOut, DepsBack: depsBack,
 	}
 }

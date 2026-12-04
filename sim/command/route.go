@@ -1,7 +1,6 @@
 package command
 
 import (
-	"github.com/MIcQo/jetstream-tycoon/sim/detmath"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
@@ -25,9 +24,10 @@ const priceRangeFactor = 10
 // end needs a free route slot (the airport level's routeSlots, counted per
 // airline). Opening is free; PriceCents 0 means the reference fare.
 type OpenRoute struct {
-	From       string `json:"from"`
-	To         string `json:"to"`
-	PriceCents int64  `json:"priceCents,omitempty"`
+	From          string `json:"from"`
+	To            string `json:"to"`
+	PriceCents    int64  `json:"priceCents,omitempty"`    // economy; 0 = reference fare
+	PriceBizCents int64  `json:"priceBizCents,omitempty"` // business; 0 = reference fare
 }
 
 // Type implements Command.
@@ -65,8 +65,18 @@ func (x OpenRoute) Validate(c *Ctx) error {
 			return ErrNoRouteSlot
 		}
 	}
-	if x.PriceCents != 0 {
-		return checkPrice(econ.RefPrice(&c.Data.Content, km, econ.WealthAvg(a, b)), x.PriceCents)
+	return checkPrices(c, km, econ.WealthAvg(a, b), x.PriceCents, x.PriceBizCents)
+}
+
+// checkPrices checks the given (non-zero) fares against each class's reference.
+func checkPrices(c *Ctx, km int, wealth float64, eco, biz int64) error {
+	if eco != 0 {
+		if err := checkPrice(econ.RefPriceClass(&c.Data.Content, km, wealth, econ.Eco), eco); err != nil {
+			return err
+		}
+	}
+	if biz != 0 {
+		return checkPrice(econ.RefPriceClass(&c.Data.Content, km, wealth, econ.Biz), biz)
 	}
 	return nil
 }
@@ -76,26 +86,24 @@ func (x OpenRoute) Apply(c *Ctx) {
 	a, _ := econ.EndOf(&c.Data.World, x.From)
 	b, _ := econ.EndOf(&c.Data.World, x.To)
 	km := econ.RouteKm(a.Airport, b.Airport)
-	price := x.PriceCents
+	wealth := econ.WealthAvg(a, b)
+	price, priceBiz := x.PriceCents, x.PriceBizCents
 	if price == 0 {
-		price = econ.RefPrice(&c.Data.Content, km, econ.WealthAvg(a, b))
+		price = econ.RefPriceClass(&c.Data.Content, km, wealth, econ.Eco)
+	}
+	if priceBiz == 0 {
+		priceBiz = econ.RefPriceClass(&c.Data.Content, km, wealth, econ.Biz)
 	}
 	id := c.State.NewID("rt")
 	c.State.Routes[id] = &state.Route{
 		ID: id, AirlineID: c.Airline, From: x.From, To: x.To,
-		PriceEcoCents: price, PriceBizCents: bizPrice(c, price),
+		PriceEcoCents: price, PriceBizCents: priceBiz,
 		PlaneIDs: []state.ID{}, OpenedTick: c.State.Tick, Km: km,
 	}
 	key := state.MarketKey(x.From, x.To)
 	if _, ok := c.State.Markets[key]; !ok {
 		c.State.Markets[key] = &state.Market{Key: key, LastShares: map[state.AirlineID]float64{}}
 	}
-}
-
-// bizPrice keeps the business fare at the reference ratio until seat classes
-// get their own prices (M5).
-func bizPrice(c *Ctx, eco int64) int64 {
-	return detmath.RoundCents(float64(float64(eco) * c.Data.Content.Balance.Pricing.BizMultiplier))
 }
 
 func checkPrice(ref, price int64) error {
@@ -161,10 +169,11 @@ func (x CloseRoute) Apply(c *Ctx) {
 	delete(c.State.Markets, key)
 }
 
-// SetPrice sets a route's ticket price (one price until seat classes, M5).
+// SetPrice sets a route's fares. A class whose price is 0 keeps its fare.
 type SetPrice struct {
-	Route      state.ID `json:"route"`
-	PriceCents int64    `json:"priceCents"`
+	Route         state.ID `json:"route"`
+	PriceCents    int64    `json:"priceCents,omitempty"`    // economy
+	PriceBizCents int64    `json:"priceBizCents,omitempty"` // business
 }
 
 // Type implements Command.
@@ -176,14 +185,21 @@ func (x SetPrice) Validate(c *Ctx) error {
 	if err != nil {
 		return err
 	}
+	if x.PriceCents == 0 && x.PriceBizCents == 0 {
+		return ErrPriceOutOfRange
+	}
 	a, _ := econ.EndOf(&c.Data.World, r.From)
 	b, _ := econ.EndOf(&c.Data.World, r.To)
-	return checkPrice(econ.RefPrice(&c.Data.Content, r.Km, econ.WealthAvg(a, b)), x.PriceCents)
+	return checkPrices(c, r.Km, econ.WealthAvg(a, b), x.PriceCents, x.PriceBizCents)
 }
 
 // Apply implements Command.
 func (x SetPrice) Apply(c *Ctx) {
 	r := c.State.Routes[x.Route]
-	r.PriceEcoCents = x.PriceCents
-	r.PriceBizCents = bizPrice(c, x.PriceCents)
+	if x.PriceCents != 0 {
+		r.PriceEcoCents = x.PriceCents
+	}
+	if x.PriceBizCents != 0 {
+		r.PriceBizCents = x.PriceBizCents
+	}
 }

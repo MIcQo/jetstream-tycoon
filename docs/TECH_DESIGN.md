@@ -289,7 +289,8 @@ These are starting values; all coefficients live in `content/balance.yaml`. Mone
 | Connecting pax | for each hub H, pairs of legs (O→H, H→D) with no direct O–D by that airline: `D_OD · 0.4 · min(share_leg1, share_leg2)`, limited to the leftover seats on both legs |
 | Connecting fare | `(fare_leg1 + fare_leg2) · 0.85`, split between legs by distance ratio for revenue accounting |
 | Landing rights | upfront `0.05–0.15 · countryPrice · sizeFactor`, yearly lease `0.3 · upfront`, fees ×1.5, departures/day cap by airport size |
-| Seat config | `eco + 2·biz ≤ model.seatUnits`; reconfiguring costs money and takes 48 ticks of downtime |
+| Seat config | `eco + 2·biz ≤ model.seatUnits`; reconfiguring costs money and takes 48 ticks of downtime. **Implementation (M5.2):** `configureSeats{plane, biz}` sets the business seats, and the rest of the seat units (model plus upgrade levels) are economy seats. It costs `reconfigureCostShare` (1%) of the list price, and the plane is `reconfig` for `reconfigureTicks` on its route. |
+| Classes (M5.2) | `businessShare` runs from `businessShareMin` to `businessShareMax` by the two countries' average business profile, and the business part is also × the season's `businessDemand` (capped at the market). Each class has its own reference fare (business = `bizMultiplier` × economy), elasticity and service weight (business ×`businessMultiplier` on the non-constant part), its own shares and its own directional pools. A departure boards each class from its pool and is paid each class's fare. `openRoute` defaults both fares to the reference; `setPrice{route, priceCents?, priceBizCents?}` changes only the classes given. |
 
 ### 7.4 From daily demand to hourly flights
 Demand is calculated per **day**, while flights depart per **tick**. The two are linked like this:

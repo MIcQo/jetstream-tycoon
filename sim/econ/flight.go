@@ -34,6 +34,16 @@ func PlaneEfficiency(m content.PlaneModel, level int) float64 {
 	return e
 }
 
+// PlaneSeatUnits is a model's seat units plus those added by the plane's
+// upgrade levels; a business seat takes 2 units.
+func PlaneSeatUnits(m content.PlaneModel, level int) int {
+	n := m.SeatUnits
+	for i := 0; i < level-1 && i < len(m.Levels); i++ {
+		n += m.Levels[i].SeatUnits
+	}
+	return n
+}
+
 // Seats is a plane's seat count (all classes).
 func Seats(p *state.Plane) int { return p.SeatsEco + p.SeatsBiz }
 
