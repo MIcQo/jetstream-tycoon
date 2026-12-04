@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import type { HomeOption } from "../worker/protocol";
-import { defaultCountry, MAX_AIRLINE_NAME, randomSeed, sortByName, validAirlineName } from "./newgame";
+import { defaultCountry, MAX_AIRLINE_NAME, randomSeed, sortByName, validAirlineName } from "./newGameRules";
 
 const opt = (iso2: string): HomeOption => ({ iso2, nameKey: `country.${iso2}.name`, hub: "AAA", hubCityKey: "city.c.name", startCashCents: 1 });
 const names: Record<string, string> = { DE: "Germany", AT: "Österreich", US: "United States", GB: "United Kingdom", ZA: "South Africa" };
