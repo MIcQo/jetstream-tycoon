@@ -21,6 +21,7 @@ export function AirportPanel({ iata }: { iata: string }) {
   const lease = landingRights(world)[`${PLAYER}:${iata}`];
   const owner = countries(world)[a.iso2]?.ownerId ?? "";
   const isHub = (player(world)?.hubs ?? []).includes(iata);
+  const flows = (player(world)?.hubFlows ?? []).filter((f) => f.hub === iata);
   const myRoutes = sorted(routes(world)).filter((r) => r.airlineId === PLAYER && (r.from === iata || r.to === iata));
 
   return (
@@ -49,6 +50,24 @@ export function AirportPanel({ iata }: { iata: string }) {
         {acc === "none" && !owner && <p class="hint">{t("panel.airport.buy_country_hint")}</p>}
         {lease && <Action cmd={{ type: "endLandingRights", airport: iata }} label={t("panel.airport.end_lease")} />}
       </div>
+      {isHub && (
+        <Section title={t("panel.airport.flows")}>
+          {flows.length === 0 ? (
+            <p class="hint">{t("panel.airport.no_flows")}</p>
+          ) : (
+            <ul class="list" data-testid="hub-flows">
+              {flows.map((f) => (
+                <li key={`${f.from}-${f.to}`}>
+                  <span>
+                    {airportName(t, data, f.from)} ⇄ {airportName(t, data, f.to)}
+                  </span>
+                  <span class="tag">{t("panel.route.pax_day", { pax: number(f.pax, locale) })}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
       {(acc === "owned" || acc === "leased") && <OpenRoute from={iata} />}
       {myRoutes.length > 0 && (
         <Section title={t("panel.airport.routes")}>

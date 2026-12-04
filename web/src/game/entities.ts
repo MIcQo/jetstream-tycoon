@@ -14,6 +14,15 @@ export interface Airline {
   today?: Record<string, number>;
   ops?: { flights: number; onTime: number; delayed: number; cancelled: number };
   history?: DaySummary[];
+  hubFlows?: HubFlow[];
+}
+
+/** Today's connecting passengers between two airports through a hub. */
+export interface HubFlow {
+  hub: string;
+  from: string;
+  to: string;
+  pax: number;
 }
 
 export interface DaySummary {
@@ -64,6 +73,7 @@ export interface Plane {
 
 export interface RouteDay {
   pax: number;
+  paxConn?: number;
   seats: number;
   flights: number;
   revenueCents: number;

@@ -82,6 +82,21 @@ type Airline struct {
 	Ops Ops `json:"ops"`
 	// History holds the closed days, oldest first, at most HistoryDays.
 	History []DaySummary `json:"history,omitempty"`
+	// Flows are today's largest connecting flows through the airline's hubs
+	// (M6.2), at most MaxFlows, by passengers.
+	Flows []HubFlow `json:"hubFlows,omitempty"`
+}
+
+// MaxFlows is how many connecting flows an airline keeps for the UI.
+const MaxFlows = 10
+
+// HubFlow is the connecting passengers reserved today between two airports
+// through a hub, both directions, all classes.
+type HubFlow struct {
+	Hub  string `json:"hub"`
+	From string `json:"from"`
+	To   string `json:"to"`
+	Pax  int    `json:"pax"`
 }
 
 // HistoryDays is how many closed days an airline keeps for the finance charts.
@@ -237,6 +252,20 @@ type RouteDay struct {
 	SeatsBiz    int   `json:"seatsBiz,omitempty"`
 	Flights     int   `json:"flights"`
 	Revenue     int64 `json:"revenueCents"`
+	// Connecting passengers through a hub reserved on this leg at day start
+	// (M6.2), per direction, still to board.
+	ConnOut  ConnPool `json:"connOut,omitzero"`
+	ConnBack ConnPool `json:"connBack,omitzero"`
+	PaxConn  int      `json:"paxConn,omitempty"` // of Pax, connecting passengers boarded today
+}
+
+// ConnPool is the connecting passengers waiting for one direction of a leg and
+// the revenue this leg earns from them (their fares' share for this leg).
+type ConnPool struct {
+	Eco        int   `json:"eco,omitempty"`
+	Biz        int   `json:"biz,omitempty"`
+	EcoRevenue int64 `json:"ecoRevenueCents,omitempty"`
+	BizRevenue int64 `json:"bizRevenueCents,omitempty"`
 }
 
 // Market is the competition on one airport pair.

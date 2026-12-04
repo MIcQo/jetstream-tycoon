@@ -4,7 +4,6 @@
 package demand
 
 import (
-	"github.com/MIcQo/jetstream-tycoon/sim/content"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
 	"github.com/MIcQo/jetstream-tycoon/sim/engine"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
@@ -47,6 +46,10 @@ func update(c *engine.TickCtx, all bool) {
 	dayEnd := s.Day()*state.TicksPerDay + state.TicksPerDay - 1
 	rest := float64(dayEnd-s.Tick+1) / state.TicksPerDay
 	turnaround := data.Content.Balance.Flights.TurnaroundTicks
+	var legs map[state.ID]*legInfo // for connections, at day start only
+	if all {
+		legs = map[state.ID]*legInfo{}
+	}
 
 	for _, key := range state.SortedKeys(byMarket) {
 		ids := byMarket[key]
@@ -82,10 +85,18 @@ func update(c *engine.TickCtx, all bool) {
 			m.LastShares[r.AirlineID] = shares[i]
 			perDir := int(float64(float64(float64(eco*shares[i])/2)*rest) + 0.5)
 			perDirBiz := int(float64(float64(float64(biz*sharesBiz[i])/2)*rest) + 0.5)
-			next := pools(s, data.Content.Plane, r, turnaround, s.Tick, dayEnd, perDir, perDirBiz)
-			if !all { // a mid-day recompute keeps today's counters
+			o := econ.Offer(s, data.Content.Plane, r, turnaround, s.Tick, dayEnd, s.Tick)
+			next := pools(o, perDir, perDirBiz)
+			if !all { // a mid-day recompute keeps today's counters and connections
 				next.Pax, next.Seats, next.Flights, next.Revenue = r.Today.Pax, r.Today.Seats, r.Today.Flights, r.Today.Revenue
-				next.PaxBiz, next.SeatsBiz = r.Today.PaxBiz, r.Today.SeatsBiz
+				next.PaxBiz, next.SeatsBiz, next.PaxConn = r.Today.PaxBiz, r.Today.SeatsBiz, r.Today.PaxConn
+				next.ConnOut, next.ConnBack = r.Today.ConnOut, r.Today.ConnBack
+			} else {
+				legs[id] = &legInfo{
+					share: [2]float64{shares[i], sharesBiz[i]},
+					// eco out, eco back, biz out, biz back
+					left: [4]int{o.EcoOut - next.PoolOut, o.EcoBack - next.PoolBack, o.BizOut - next.PoolOutBiz, o.BizBack - next.PoolBackBiz},
+				}
 			}
 			r.Today = next
 			r.Today.Day = today
@@ -93,6 +104,9 @@ func update(c *engine.TickCtx, all bool) {
 				m.RealSeats += next.Offered
 			}
 		}
+	}
+	if all {
+		connect(c, legs)
 	}
 }
 
@@ -108,10 +122,8 @@ func anyStale(s *state.State, today int64) bool {
 	return false
 }
 
-// pools caps each directional pool at the seats of its class offered in ticks
-// [from, to] (econ.Offer).
-func pools(s *state.State, plane func(string) (content.PlaneModel, bool), r *state.Route, turnaround int, from, to int64, perDir, perDirBiz int) state.RouteDay {
-	o := econ.Offer(s, plane, r, turnaround, from, to, from)
+// pools caps each directional pool at the seats of its class offered (econ.Offer).
+func pools(o econ.Offered, perDir, perDirBiz int) state.RouteDay {
 	return state.RouteDay{
 		PoolOut: min(perDir, o.EcoOut), PoolBack: min(perDir, o.EcoBack),
 		PoolOutBiz: min(perDirBiz, o.BizOut), PoolBackBiz: min(perDirBiz, o.BizBack),

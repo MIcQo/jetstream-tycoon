@@ -328,6 +328,14 @@ Demand is calculated **only for routes that exist** (and connecting pairs throug
   - Otherwise it books ticket revenue (×`revenue` mods, ×0.5 if delayed), fuel (`km · burn · (1 − efficiency) · fuel price · fuelPrice mods`) and the origin airport's fees. Fees are ×1.5 for a lessee; the owner gets 30% of a lessee's fees if the owner has departed from that airport itself within `activeServiceDays` (`Airport.OwnerDepartedTick`). It also applies condition wear, reputation −0.2 if delayed, and `Airline.Ops` / `Route.Today` counters.
   - The plane is busy until `depart + leg + delay + turnaround`.
 
+**Implementation (M6.2), connecting passengers:**
+- After the direct pools at day start, the Demand system walks each airline's hubs (`connect.go`). For every pair of its routes O–H and H–D with O ≠ D and no direct O–D route of its own, per class: `conn = D_OD,class · connectFactor · min(share_leg1, share_leg2)`, half per direction. `D_OD` is `econ.ClassDemand` of the O–D market; the shares are the airline's shares on the two legs today.
+- Seats: each leg direction and class has `left = seats offered − direct pool`. Itineraries are served by connecting fare (descending), then (from, to, class). In a first pass none takes more than half of a leg's current leftover; a second pass fills the rest. The result is reserved on both legs as `RouteDay.ConnOut/ConnBack` (`ConnPool`: passengers and revenue per class).
+- Fare: `(fare_leg1 + fare_leg2) · connectingDiscount`, split between the legs by distance. Each leg's pool carries its share as revenue.
+- Flights boards connecting passengers after the direct ones, into the seats left: `min(free, ceil(pool / departures left))`, with `revenue · n / pool` of the pool's revenue (× the same revenue factor, halved when delayed). They pay origin fees per passenger like everyone else. A cancellation puts `cancelRebookShare` of them back with their revenue. `RouteDay.PaxConn` counts them (they are also in `Pax`).
+- **Simplifications** (to revisit): the two legs are boarded independently (no second-leg timing), connections don't compete on the O–D market against other airlines' direct flights (the ×0.7 penalty in §7.3), and the route forecast (§7.5) covers direct passengers only.
+- `Airline.Flows` (`hubFlows`) keeps today's 10 largest flows (hub, from, to, passengers) for the hub panel.
+
 ### 7.5 Route forecast and outlook (M5.4)
 `econ.RouteForecast` predicts a route's **next full game day** at the fares being tried, with the same code paths the systems use, so it cannot drift from them:
 - Capacity: `econ.Offer` simulates the route's planes from the current tick and counts each class's seats and departures per direction in the next day (the Demand system uses the same function for its pools).

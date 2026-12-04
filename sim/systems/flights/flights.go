@@ -103,9 +103,16 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	seats := econ.Seats(p)
 	boardedEco := min(p.SeatsEco, ceilDiv(*pool, max(1, *deps)))
 	boardedBiz := min(p.SeatsBiz, ceilDiv(*poolBiz, max(1, *deps)))
-	boarded := boardedEco + boardedBiz
 	*pool -= boardedEco
 	*poolBiz -= boardedBiz
+	// Then connecting passengers, into the seats left (TECH_DESIGN §7.4).
+	conn := &r.Today.ConnOut
+	if !l.out {
+		conn = &r.Today.ConnBack
+	}
+	connEco, revEco := takeConn(&conn.Eco, &conn.EcoRevenue, p.SeatsEco-boardedEco, *deps)
+	connBiz, revBiz := takeConn(&conn.Biz, &conn.BizRevenue, p.SeatsBiz-boardedBiz, *deps)
+	boarded := boardedEco + boardedBiz + connEco + connBiz
 	if *deps > 0 {
 		*deps--
 	}
@@ -118,6 +125,8 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 		// stays on the ground for the slot.
 		*pool += int(float64(float64(boardedEco) * b.Flights.CancelRebookShare))
 		*poolBiz += int(float64(float64(boardedBiz) * b.Flights.CancelRebookShare))
+		putBackConn(&conn.Eco, &conn.EcoRevenue, connEco, revEco, b.Flights.CancelRebookShare)
+		putBackConn(&conn.Biz, &conn.BizRevenue, connBiz, revBiz, b.Flights.CancelRebookShare)
 		a.Ops.Cancelled++
 		a.Reputation = detmath.Clamp(a.Reputation-b.Reputation.CancelPenalty, 0, 100)
 		p.BusyUntil = s.Tick + int64(flightTicks+b.Flights.TurnaroundTicks)
@@ -137,7 +146,7 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	if outcome == Delayed {
 		revenueFactor = float64(revenueFactor * b.Flights.DelayRevenueFactor)
 	}
-	fares := float64(float64(boardedEco)*float64(r.PriceEcoCents)) + float64(float64(boardedBiz)*float64(r.PriceBizCents))
+	fares := float64(float64(boardedEco)*float64(r.PriceEcoCents)) + float64(float64(boardedBiz)*float64(r.PriceBizCents)) + float64(revEco+revBiz)
 	revenue := detmath.RoundCents(float64(fares * revenueFactor))
 	a.Book(state.CatTickets, revenue)
 
@@ -165,8 +174,34 @@ func depart(c *engine.TickCtx, p *state.Plane, r *state.Route) {
 	r.Today.Seats += seats
 	r.Today.SeatsBiz += p.SeatsBiz
 	r.Today.Pax += boarded
-	r.Today.PaxBiz += boardedBiz
+	r.Today.PaxBiz += boardedBiz + connBiz
+	r.Today.PaxConn += connEco + connBiz
 	r.Today.Revenue += revenue
+}
+
+// takeConn boards connecting passengers from a pool into free seats, spread
+// over the departures left like direct passengers, with their share of the
+// pool's revenue.
+func takeConn(pool *int, rev *int64, free, deps int) (int, int64) {
+	n := min(max(0, free), ceilDiv(*pool, max(1, deps)))
+	if n <= 0 {
+		return 0, 0
+	}
+	got := *rev * int64(n) / int64(*pool)
+	*pool -= n
+	*rev -= got
+	return n, got
+}
+
+// putBackConn returns part of a cancelled flight's connecting passengers, with
+// their revenue, to the pool for later departures; the rest are lost.
+func putBackConn(pool *int, rev *int64, n int, got int64, share float64) {
+	back := int(float64(float64(n) * share))
+	if back <= 0 {
+		return
+	}
+	*pool += back
+	*rev += got * int64(back) / int64(n)
 }
 
 // canDepart checks access at both ends, closures, suspensions and a lessee's

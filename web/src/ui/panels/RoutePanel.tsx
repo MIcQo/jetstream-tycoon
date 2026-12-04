@@ -34,6 +34,7 @@ export function RoutePanel({ id }: { id: string }) {
         rows={[
           [t("panel.route.distance"), t("panel.route.km", { km: number(r.km, locale) })],
           [t("panel.route.today"), t("panel.route.today_detail", { pax: r.today.pax, seats: r.today.seats, flights: r.today.flights })],
+          ...((r.today.paxConn ?? 0) > 0 ? ([[t("panel.route.connecting"), number(r.today.paxConn ?? 0, locale)]] as [string, string][]) : []),
           [t("panel.route.load"), r.today.seats > 0 ? percent(r.today.pax / r.today.seats, locale) : "–"],
           [t("panel.route.revenue_today"), formatMoney(r.today.revenueCents, locale)],
         ]}

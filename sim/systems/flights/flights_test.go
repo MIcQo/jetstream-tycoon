@@ -318,3 +318,21 @@ func TestReconfiguredPlaneReturns(t *testing.T) {
 		t.Errorf("did not return to service at tick 5: %+v", p)
 	}
 }
+
+func TestConnectingPassengersBoardAfterDirect(t *testing.T) {
+	e, _ := game(t)
+	s := e.State
+	r := s.Routes["rt1"]
+	// Today's pools, as Demand would set them at day start.
+	r.Today = state.RouteDay{Day: 1, PoolOut: 30, DepsOut: 2, DepsBack: 2,
+		ConnOut: state.ConnPool{Eco: 40, EcoRevenue: 4000_00}}
+	e.Advance(1)
+	// 15 direct (half the pool), then min(35 free seats, 20) connecting, with
+	// half the connecting revenue.
+	if r.Today.Pax != 35 || r.Today.PaxConn != 20 || r.Today.ConnOut.Eco != 20 || r.Today.ConnOut.EcoRevenue != 2000_00 {
+		t.Fatalf("after departure: %+v", r.Today)
+	}
+	if r.Today.Revenue != 15*100_00+2000_00 {
+		t.Errorf("revenue %d", r.Today.Revenue)
+	}
+}
