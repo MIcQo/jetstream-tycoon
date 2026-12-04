@@ -8,7 +8,7 @@
     "build": "node scripts/copy-wasm-exec.mjs && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint src",
+    "lint": "eslint src && node scripts/check-case.mjs",
     "audit": "npm audit --audit-level=high",
     "test:unit": "vitest run --config vitest.config.ts",
     "test:fuzz": "vitest run --config vitest.fuzz.config.ts",

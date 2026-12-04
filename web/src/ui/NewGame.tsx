@@ -3,7 +3,7 @@ import { useMemo, useState } from "preact/hooks";
 
 import { formatMoney, type Locale } from "../i18n/locale";
 import type { Difficulty, HomeOption, NewGameParams } from "../worker/protocol";
-import { DIFFICULTIES, defaultCountry, MAX_AIRLINE_NAME, randomSeed, sortByName, validAirlineName } from "./newgame";
+import { DIFFICULTIES, defaultCountry, MAX_AIRLINE_NAME, randomSeed, sortByName, validAirlineName } from "./newGameRules";
 
 export interface NewGameProps {
   t: TFunction;
