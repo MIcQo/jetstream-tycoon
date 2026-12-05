@@ -1,0 +1,14 @@
+id: bird_strike
+kind: incident
+weight: 4
+cooldownDays: 30
+target: plane
+choices:
+  - id: ok
+    outcomes:
+      - id: repaired
+        chance: 1
+        messageKey: events.bird_strike.outcome.repaired
+        actions:
+          - {action: condition, formula: "-0.15"}
+          - {action: cash, formula: "-15000000"}   # $150k repairs

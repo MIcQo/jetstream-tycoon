@@ -1,0 +1,13 @@
+id: volcanic_ash
+kind: incident
+weight: 1
+cooldownDays: 180
+target: airport
+conditions: ["airline.routes >= 3"]
+choices:
+  - id: ok
+    outcomes:
+      - id: closed
+        chance: 1
+        messageKey: events.volcanic_ash.outcome.closed
+        effects: [{scope: target, stat: airportClosed, op: set, value: 1, days: 3}]

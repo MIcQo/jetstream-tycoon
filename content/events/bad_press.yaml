@@ -1,0 +1,26 @@
+id: bad_press
+kind: incident
+weight: 3
+cooldownDays: 60
+expiresDays: 3
+conditions: ["airline.reputation > 20"]
+choices:
+  - id: pr_campaign
+    cost: "airline.revenue30d * 0.01"
+    minCostCents: 2000000          # $20k
+    outcomes:
+      - id: contained
+        chance: 1
+        messageKey: events.bad_press.outcome.contained
+        actions: [{action: reputation, formula: "-1"}]
+  - id: ignore
+    default: true
+    outcomes:
+      - id: forgotten
+        chance: 0.5
+        messageKey: events.bad_press.outcome.forgotten
+        actions: [{action: reputation, formula: "-1"}]
+      - id: viral
+        chance: 0.5
+        messageKey: events.bad_press.outcome.viral
+        actions: [{action: reputation, formula: "-5"}]

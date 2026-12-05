@@ -1,0 +1,12 @@
+id: airport_festival
+kind: news
+weight: 4
+cooldownDays: 45
+target: airport
+choices:
+  - id: ok
+    outcomes:
+      - id: crowds
+        chance: 1
+        messageKey: events.airport_festival.outcome.crowds
+        effects: [{scope: target, stat: demand, op: mul, value: 1.25, days: 7}]

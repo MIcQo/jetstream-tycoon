@@ -1,0 +1,25 @@
+id: safety_inspection
+kind: incident
+weight: 3
+cooldownDays: 45
+expiresDays: 3
+target: plane
+choices:
+  - id: fix_now
+    minCostCents: 10000000         # $100k
+    outcomes:
+      - id: passed
+        chance: 1
+        messageKey: events.safety_inspection.outcome.passed
+        actions: [{action: condition, formula: "0.1"}]
+  - id: defer
+    default: true
+    outcomes:
+      - id: lucky
+        chance: 0.6
+        messageKey: events.safety_inspection.outcome.lucky
+      - id: grounded
+        chance: 0.4
+        messageKey: events.safety_inspection.outcome.grounded
+        effects: [{scope: target, stat: reliability, op: mul, value: 0.8, days: 14}]
+        actions: [{action: reputation, formula: "-2"}]

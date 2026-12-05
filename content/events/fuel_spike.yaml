@@ -1,0 +1,12 @@
+id: fuel_spike
+kind: news
+weight: 3
+cooldownDays: 90
+conditions: ["airline.routes >= 1"]
+choices:
+  - id: ok
+    outcomes:
+      - id: spike
+        chance: 1
+        messageKey: events.fuel_spike.outcome.spike
+        effects: [{scope: global, stat: fuelPrice, op: mul, value: 1.3, days: 20}]

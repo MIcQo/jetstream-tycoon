@@ -1,0 +1,22 @@
+id: fuel_hedge
+kind: offer
+weight: 2
+cooldownDays: 90
+expiresDays: 5
+conditions: ["airline.planes >= 2", "airline.cash >= 50000000"]
+choices:
+  - id: accept
+    cost: "airline.revenue30d * 0.03"
+    minCostCents: 20000000         # $200k
+    revealAfterDays: 7
+    outcomes:
+      - id: market_rose
+        chance: 0.5
+        messageKey: events.fuel_hedge.outcome.market_rose
+        effects: [{scope: airline, stat: fuelPrice, op: mul, value: 0.85, days: 30}]
+      - id: market_fell
+        chance: 0.5
+        messageKey: events.fuel_hedge.outcome.market_fell
+        effects: [{scope: airline, stat: fuelPrice, op: mul, value: 1.05, days: 30}]
+  - id: decline
+    default: true

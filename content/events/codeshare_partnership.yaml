@@ -1,0 +1,23 @@
+id: codeshare_partnership
+kind: offer
+weight: 2
+cooldownDays: 90
+expiresDays: 5
+target: route
+conditions: ["airline.cash >= 50000000", "routeLoad(params.from, params.to) >= 0.5"]
+choices:
+  - id: accept
+    cost: "airline.revenue30d * 0.03"
+    minCostCents: 25000000         # $250k
+    revealAfterDays: 10
+    outcomes:
+      - id: success
+        chance: 0.7
+        messageKey: events.codeshare_partnership.outcome.success
+        effects: [{scope: target, stat: revenue, op: mul, value: 1.1, days: 60}]
+      - id: fizzle
+        chance: 0.3
+        messageKey: events.codeshare_partnership.outcome.fizzle
+        actions: [{action: reputation, formula: "1"}]
+  - id: decline
+    default: true

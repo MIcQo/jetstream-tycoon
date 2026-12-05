@@ -1,0 +1,12 @@
+id: tourism_boom
+kind: news
+weight: 2
+cooldownDays: 120
+target: country
+choices:
+  - id: ok
+    outcomes:
+      - id: boom
+        chance: 1
+        messageKey: events.tourism_boom.outcome.boom
+        effects: [{scope: target, stat: demand, op: mul, value: 1.15, days: 30}]

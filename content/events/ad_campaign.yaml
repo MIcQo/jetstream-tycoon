@@ -1,0 +1,23 @@
+id: ad_campaign
+kind: offer
+weight: 3
+cooldownDays: 60
+expiresDays: 5
+conditions: ["airline.routes >= 1", "airline.cash >= 50000000"]
+choices:
+  - id: accept
+    cost: "airline.revenue30d * 0.05"
+    minCostCents: 10000000         # $100k
+    revealAfterDays: 5
+    outcomes:
+      - id: hit
+        chance: 0.6
+        messageKey: events.ad_campaign.outcome.hit
+        effects: [{scope: airline, stat: attractiveness, op: mul, value: 1.15, days: 30}]
+        actions: [{action: reputation, formula: "2"}]
+      - id: flop
+        chance: 0.4
+        messageKey: events.ad_campaign.outcome.flop
+        effects: [{scope: airline, stat: attractiveness, op: mul, value: 1.03, days: 30}]
+  - id: decline
+    default: true

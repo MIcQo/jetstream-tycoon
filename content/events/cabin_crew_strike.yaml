@@ -1,0 +1,27 @@
+id: cabin_crew_strike
+kind: incident
+weight: 4
+cooldownDays: 60
+expiresDays: 2
+target: route
+conditions: ["airline.routes >= 2"]
+choices:
+  - id: settle
+    cost: "airline.revenue30d * 0.02"
+    minCostCents: 5000000          # $50k
+    outcomes:
+      - id: settled
+        chance: 1
+        messageKey: events.cabin_crew_strike.outcome.settled
+  - id: wait
+    default: true
+    outcomes:
+      - id: short
+        chance: 0.5
+        messageKey: events.cabin_crew_strike.outcome.short
+        effects: [{scope: target, stat: routeSuspended, op: set, value: 1, days: 2}]
+      - id: long
+        chance: 0.5
+        messageKey: events.cabin_crew_strike.outcome.long
+        effects: [{scope: target, stat: routeSuspended, op: set, value: 1, days: 5}]
+        actions: [{action: reputation, formula: "-2"}]
