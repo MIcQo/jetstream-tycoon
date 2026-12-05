@@ -105,3 +105,8 @@ usedMarket:
   ageMax: 0.8
   conditionMin: 0.55
   conditionMax: 0.95
+
+events:
+  dailyChance: 0.08          # per airline and day: about one event every 12 days
+  maxPending: 3              # open decisions per airline
+  newsKept: 50               # news feed length

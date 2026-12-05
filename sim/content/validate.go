@@ -264,6 +264,11 @@ func (v *checker) balance(b Balance) {
 	v.num("balance.usedMarket.ageMax", u.AgeMax, u.AgeMin, 2)
 	v.num("balance.usedMarket.conditionMin", u.ConditionMin, 0.1, 1)
 	v.num("balance.usedMarket.conditionMax", u.ConditionMax, u.ConditionMin, 1)
+
+	ev := b.Events
+	v.num("balance.events.dailyChance", ev.DailyChance, 0, 1)
+	v.integer("balance.events.maxPending", int64(ev.MaxPending), 1, 20)
+	v.integer("balance.events.newsKept", int64(ev.NewsKept), 1, 500)
 }
 
 // creditTiers must cover scores 0..1000: descending MinScore ending at 0, with

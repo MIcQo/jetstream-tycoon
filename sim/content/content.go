@@ -36,13 +36,13 @@ func (c *Content) Expressions() (bools, numbers []string) {
 }
 
 // Event returns an event by ID.
-func (c *Content) Event(id string) (Event, bool) {
-	for _, e := range c.Events {
-		if e.ID == id {
-			return e, true
+func (c *Content) Event(id string) *Event {
+	for i := range c.Events {
+		if c.Events[i].ID == id {
+			return &c.Events[i]
 		}
 	}
-	return Event{}, false
+	return nil
 }
 
 // PlaneModel is an aircraft type. Names are fictional (no manufacturer brands).

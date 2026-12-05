@@ -7,6 +7,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/competition"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/demand"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/economy"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/events"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/flights"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/fuel"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
@@ -29,5 +30,6 @@ func Systems() []engine.System {
 		usedmarket.System{},  // weekly: a new list of second-hand planes
 		economy.System{},     // day start: close yesterday, reputation drift, today's upkeep
 		leases.System{},      // after the day's income: renew or end landing rights
+		events.System{},      // day start: settle due events, maybe fire new ones
 	}
 }

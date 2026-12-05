@@ -77,6 +77,7 @@ func validBalance() content.Balance {
 			UndercutChance: 0.5, PriceNoise: 0.1, PriceSpread: 0.15, QualityMin: 0.85, QualityMax: 1.1, SmallMarketPax: 300, BigMarketPax: 3000, MinWeight: 0.25},
 		Hubs:       content.HubBalance{MinLevel: 3, MaxHubs: 2, DesignateCents: 200_000_000},
 		UsedMarket: content.UsedMarketBalance{Offers: 8, MaxOffers: 16, RefreshDays: 7, Markup: 1.15, AgeMin: 0.1, AgeMax: 0.8, ConditionMin: 0.55, ConditionMax: 0.95},
+		Events:     content.EventBalance{DailyChance: 0.1, MaxPending: 3, NewsKept: 50},
 	}
 }
 

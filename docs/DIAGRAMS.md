@@ -84,6 +84,21 @@ flowchart LR
   S14 --> OUT["delta, notifications, prompts, analytics"]
 ```
 
+## 2a. Event lifecycle (M7.2)
+The Events system fires at most one event per airline and day. Every choice, by the player, on expiry or by an AI airline, goes through `events.Choose`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Eligible: off cooldown, a target meets the conditions
+  Eligible --> Fired: daily roll, weighted pick
+  Fired --> Open: human airline, several choices
+  Fired --> Chosen: AI airline or one choice: default
+  Open --> Chosen: resolveEvent (pays the cost)
+  Open --> Chosen: expiresDays passed: default
+  Chosen --> Revealed: now, or after revealAfterDays
+  Revealed --> [*]: outcome rolled, modifiers + actions, news item
+```
+
 ## 2b. Local autosave and load
 The Worker encodes saves; the UI thread writes them, because the Capacitor Filesystem plugin is only reachable from there. Each save is a new revision and only the newest 3 are kept. Loading tries the newest copy first and falls back to older ones.
 

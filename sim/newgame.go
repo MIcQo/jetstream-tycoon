@@ -63,7 +63,7 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 		ID:                 state.PlayerID,
 		Name:               name,
 		Color:              PlayerColor,
-		Controller:         "human",
+		Controller:         state.ControllerHuman,
 		Home:               home.ISO2,
 		CashCents:          econ.StartCash(w, home, b.Countries),
 		Reputation:         b.Reputation.Start,

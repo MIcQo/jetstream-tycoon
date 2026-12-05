@@ -17,6 +17,14 @@ type Balance struct {
 	Competition CompetitionBalance `json:"competition"`
 	Hubs        HubBalance         `json:"hubs"`
 	UsedMarket  UsedMarketBalance  `json:"usedMarket"`
+	Events      EventBalance       `json:"events"`
+}
+
+// EventBalance: how often random events fire (VISION: random events).
+type EventBalance struct {
+	DailyChance float64 `json:"dailyChance"` // per airline and day, that some eligible event fires
+	MaxPending  int     `json:"maxPending"`  // open decisions per airline; no new event while at the cap
+	NewsKept    int     `json:"newsKept"`    // news feed length
 }
 
 // UsedMarketBalance: the second-hand plane market (VISION: plane aging).

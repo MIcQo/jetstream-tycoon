@@ -74,12 +74,18 @@ var collections = []collection{
 	coll("modifiers", func(s *state.State) map[string]*state.Modifier { return s.Modifiers }),
 	coll("milestones", func(s *state.State) map[string]int64 { return s.Milestones }),
 	single("world", func(s *state.State) worldView { return worldView{s.Fuel, s.UsedMarket} }),
+	single("news", func(s *state.State) newsView { return newsView{s.News} }),
 }
 
 // worldView holds the global markets (one entity with ID "world").
 type worldView struct {
 	Fuel       state.Fuel       `json:"fuel"`
 	UsedMarket state.UsedMarket `json:"usedMarket"`
+}
+
+// newsView is the news feed (one entity with ID "news"), newest last.
+type newsView struct {
+	Items []state.News `json:"items"`
 }
 
 // Tracker finds the entities that changed since the last Delta by comparing a

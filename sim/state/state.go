@@ -57,9 +57,16 @@ type State struct {
 
 	Fuel           Fuel              `json:"fuel"`
 	UsedMarket     UsedMarket        `json:"usedMarket"`
+	News           []News            `json:"news,omitempty"` // newest last, at most events.newsKept
 	Milestones     map[string]int64  `json:"milestones"`     // milestone ID → tick achieved
 	ConfigSnapshot map[string]string `json:"configSnapshot"` // simulation-affecting remote config (ADR-0006)
 }
+
+// Airline controllers.
+const (
+	ControllerHuman = "human"
+	ControllerAI    = "ai"
+)
 
 // Airline is one airline, human or AI.
 type Airline struct {
@@ -75,6 +82,8 @@ type Airline struct {
 	Status             string    `json:"status"` // ok | warning | distress | liquidation | bankrupt
 	RestructuringsLeft int       `json:"restructuringsLeft"`
 	Hubs               []string  `json:"hubs"` // IATA, sorted
+	// EventTicks is when each event last fired for this airline (cooldowns).
+	EventTicks map[string]int64 `json:"eventTicks,omitempty"`
 	// Today is today's money flow by ledger category (Cat*), in cents: income
 	// positive, costs negative. The Economy system closes it into the daily history.
 	Today map[string]int64 `json:"today,omitempty"`
@@ -326,13 +335,25 @@ type Mission struct {
 	Status       string            `json:"status"`
 }
 
-// PendingEvent is an event or investment waiting for the player's choice.
+// PendingEvent is an event or investment waiting for the player's choice, or a
+// choice whose outcome is revealed later (RevealTick).
 type PendingEvent struct {
-	ID          ID     `json:"id"`
-	EventID     string `json:"eventId"`
-	ExpiresTick int64  `json:"expiresTick"`
-	Chosen      string `json:"chosen,omitempty"`
-	RevealTick  int64  `json:"revealTick,omitempty"`
+	ID          ID                `json:"id"`
+	EventID     string            `json:"eventId"`
+	Airline     AirlineID         `json:"airline"`
+	Params      map[string]string `json:"params,omitempty"` // the target: airport, route, plane or country (+ from, to, model)
+	ExpiresTick int64             `json:"expiresTick"`
+	Chosen      string            `json:"chosen,omitempty"`
+	RevealTick  int64             `json:"revealTick,omitempty"`
+}
+
+// News is one entry of the news feed (newest last), as an i18n key plus raw
+// parameters (ADR-0016).
+type News struct {
+	Tick    int64             `json:"tick"`
+	Airline AirlineID         `json:"airline,omitempty"` // whom it is about, "" for the world
+	Key     string            `json:"key"`
+	Params  map[string]string `json:"params,omitempty"`
 }
 
 // Modifier is a temporary or permanent change to a stat (ADR-0005, TECH_DESIGN §6).
