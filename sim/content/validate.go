@@ -43,6 +43,7 @@ func Validate(c Content, refs Refs) error {
 	v.balance(c.Balance)
 	v.seasons(c.Seasons)
 	v.holidays(c.Holidays)
+	v.events(c.Events)
 	return errors.Join(v.errs...)
 }
 
@@ -361,4 +362,80 @@ func (v *checker) date(path, s string) {
 		return
 	}
 	v.integer(path+" day", int64(d), 1, int64(daysInMonth[m-1]))
+}
+
+// events checks the event schema. Stats, expressions and action kinds are
+// checked by sim/rules, which knows the registries.
+func (v *checker) events(events []Event) {
+	seen := map[string]bool{}
+	for i, e := range events {
+		path := fmt.Sprintf("events[%d] %s", i, e.ID)
+		if !idRe.MatchString(e.ID) || seen[e.ID] {
+			v.fail("%s: id must be unique snake_case", path)
+		}
+		seen[e.ID] = true
+		switch e.Kind {
+		case EventIncident, EventNews, EventOffer:
+		default:
+			v.fail("%s: kind %q", path, e.Kind)
+		}
+		switch e.Target {
+		case TargetAirline, TargetAirport, TargetRoute, TargetPlane, TargetCountry:
+		default:
+			v.fail("%s: target %q", path, e.Target)
+		}
+		v.num(path+".weight", e.Weight, 0.001, 1000)
+		v.integer(path+".cooldownDays", int64(e.CooldownDays), 0, 3650)
+		v.integer(path+".expiresDays", int64(e.ExpiresDays), 0, 365)
+		v.key(path, "events."+e.ID+".title")
+		v.key(path, "events."+e.ID+".body")
+		if len(e.Choices) == 0 {
+			v.fail("%s: needs at least one choice", path)
+		}
+		if len(e.Choices) > 1 {
+			if e.ExpiresDays == 0 {
+				v.fail("%s: a decision needs expiresDays", path)
+			}
+		}
+		defaults, ids := 0, map[string]bool{}
+		for j, ch := range e.Choices {
+			cp := fmt.Sprintf("%s.choices[%d] %s", path, j, ch.ID)
+			if !idRe.MatchString(ch.ID) || ids[ch.ID] {
+				v.fail("%s: id must be unique snake_case", cp)
+			}
+			ids[ch.ID] = true
+			if ch.Default {
+				defaults++
+			}
+			if len(e.Choices) > 1 {
+				v.key(cp, "events."+e.ID+".choice."+ch.ID)
+			}
+			v.integer(cp+".revealAfterDays", int64(ch.RevealAfterDays), 0, 365)
+			v.integer(cp+".minCostCents", ch.MinCostCents, 0, 1_000_000_000_00)
+			total := 0.0
+			for k, o := range ch.Outcomes {
+				op := fmt.Sprintf("%s.outcomes[%d] %s", cp, k, o.ID)
+				v.num(op+".chance", o.Chance, 0, 1)
+				total += o.Chance
+				v.key(op, o.MessageKey)
+				for _, ef := range o.Effects {
+					v.integer(op+".days", int64(ef.Days), 0, 3650)
+					if ef.Scope == "target" && e.Target == TargetAirline {
+						v.fail("%s: scope target needs an event target", op)
+					}
+				}
+				for _, a := range o.Actions {
+					if a.Action == "condition" && e.Target != TargetPlane {
+						v.fail("%s: a condition action needs target plane", op)
+					}
+				}
+			}
+			if len(ch.Outcomes) > 0 && (total < 1-1e-9 || total > 1+1e-9) {
+				v.fail("%s: outcome chances sum to %v, want 1", cp, total)
+			}
+		}
+		if defaults > 1 {
+			v.fail("%s: at most one default choice", path)
+		}
+	}
 }

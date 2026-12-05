@@ -9,7 +9,7 @@ import (
 
 // Action kinds: instant effects (ADR-0005).
 const (
-	ActionCash       = "cash"       // add Cents to the airline's cash (may be negative)
+	ActionCash       = "cash"       // add Cents to the airline's cash (may be negative), booked as events
 	ActionReputation = "reputation" // add Value to reputation, clamped to 0..100
 	ActionCondition  = "condition"  // add Value to the plane's condition, clamped to 0..1
 )
@@ -39,7 +39,7 @@ func ApplyAction(s *state.State, a Action) error {
 			return fmt.Errorf("%w: %q", ErrNoAirline, a.Airline)
 		}
 		if a.Kind == ActionCash {
-			al.CashCents += a.Cents
+			al.Book(state.CatEvents, a.Cents)
 		} else {
 			al.Reputation = min(max(al.Reputation+a.Value, 0), 100)
 		}

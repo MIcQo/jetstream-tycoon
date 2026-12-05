@@ -14,11 +14,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"sigs.k8s.io/yaml"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
 	"github.com/MIcQo/jetstream-tycoon/sim/content/bundle"
+	"github.com/MIcQo/jetstream-tycoon/sim/rules"
 )
 
 func main() {
@@ -43,8 +45,11 @@ func run(cmd, dir, out string) error {
 	if err := content.Validate(c, refs); err != nil {
 		return err
 	}
-	fmt.Printf("contentc check: %d planes, %d airport levels, %d seasons, %d holidays OK\n",
-		len(c.Planes), len(c.AirportLevels), len(c.Seasons), len(c.Holidays))
+	if _, err := rules.Validate(&c); err != nil {
+		return err
+	}
+	fmt.Printf("contentc check: %d planes, %d airport levels, %d seasons, %d holidays, %d events OK\n",
+		len(c.Planes), len(c.AirportLevels), len(c.Seasons), len(c.Holidays), len(c.Events))
 	if cmd == "check" {
 		return nil
 	}
@@ -145,6 +150,19 @@ func Load(dir string) (content.Content, content.Refs, error) {
 		if err := readYAML(filepath.Join(dir, f.name), f.into); err != nil {
 			return content.Content{}, content.Refs{}, err
 		}
+	}
+	// One file per event, in file-name order.
+	paths, err := filepath.Glob(filepath.Join(dir, "events", "*.yaml"))
+	if err != nil {
+		return content.Content{}, content.Refs{}, err
+	}
+	slices.Sort(paths)
+	for _, p := range paths {
+		var e content.Event
+		if err := readYAML(p, &e); err != nil {
+			return content.Content{}, content.Refs{}, err
+		}
+		c.Events = append(c.Events, e)
 	}
 	refs, err := loadRefs(dir)
 	return c, refs, err

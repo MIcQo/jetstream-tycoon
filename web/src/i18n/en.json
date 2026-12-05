@@ -199,6 +199,7 @@
   "ledger.interest": "Overdraft interest",
   "ledger.invest": "Investments",
   "ledger.fee_share": "Fee share",
+  "ledger.events": "Events",
   "panel.welcome.home": "Your home country: {country}",
   "panel.welcome.hub": "Your hub: {airport}",
   "errors.cmd.hub_level": "A hub needs an airport at level 3 or higher.",

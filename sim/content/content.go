@@ -13,6 +13,36 @@ type Content struct {
 	Balance       Balance        `json:"balance"`
 	Seasons       []Season       `json:"seasons"`
 	Holidays      []Holiday      `json:"holidays"`
+	Events        []Event        `json:"events"`
+}
+
+// Expressions lists every condition and formula in the content, for
+// compiling them once (sim/rules).
+func (c *Content) Expressions() (bools, numbers []string) {
+	for _, e := range c.Events {
+		bools = append(bools, e.Conditions...)
+		for _, ch := range e.Choices {
+			if ch.Cost != "" {
+				numbers = append(numbers, ch.Cost)
+			}
+			for _, o := range ch.Outcomes {
+				for _, a := range o.Actions {
+					numbers = append(numbers, a.Formula)
+				}
+			}
+		}
+	}
+	return bools, numbers
+}
+
+// Event returns an event by ID.
+func (c *Content) Event(id string) (Event, bool) {
+	for _, e := range c.Events {
+		if e.ID == id {
+			return e, true
+		}
+	}
+	return Event{}, false
 }
 
 // PlaneModel is an aircraft type. Names are fictional (no manufacturer brands).

@@ -143,6 +143,7 @@ const (
 	CatFuel      = "fuel"      // fuel for flights
 	CatFees      = "fees"      // airport fees paid
 	CatFeeShare  = "feeShare"  // the owner's share of other airlines' fees
+	CatEvents    = "events"    // event and investment costs and payouts, mission rewards
 )
 
 // TicksPerYear is the length of a lease year (365 game days).

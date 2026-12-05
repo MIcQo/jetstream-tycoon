@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
+	"github.com/MIcQo/jetstream-tycoon/sim/rules"
 )
 
 // FileName is the embedded artifact, relative to this package.
@@ -28,6 +29,8 @@ type Bundle struct {
 	ContentVersion string          `json:"contentVersion"`
 	Content        content.Content `json:"content"`
 	World          content.World   `json:"world"`
+	// Rules holds the content's expressions, compiled once at load (sim/rules).
+	Rules *rules.Programs `json:"-"`
 }
 
 var (
@@ -60,6 +63,9 @@ func Decode(gz []byte) (Bundle, error) {
 		return Bundle{}, fmt.Errorf("bundle: missing contentVersion")
 	}
 	if err := b.World.CheckSorted(); err != nil {
+		return Bundle{}, fmt.Errorf("bundle: %w", err)
+	}
+	if b.Rules, err = rules.Validate(&b.Content); err != nil {
 		return Bundle{}, fmt.Errorf("bundle: %w", err)
 	}
 	return b, nil
