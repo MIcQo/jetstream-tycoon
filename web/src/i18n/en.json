@@ -264,5 +264,20 @@
   "tutorial.finish": "Finish",
   "tutorial.skip": "Skip tutorial",
   "tutorial.waiting": "Do this to continue.",
-  "tutorial.replay": "Replay tutorial"
+  "tutorial.replay": "Replay tutorial",
+  "status.hint.warning": "Cash has been below zero for {days} days. After 14 days your planes will be sold. Cut costs or take a loan.",
+  "status.hint.distress": "You missed a loan payment: rates rise and your credit score falls. Keep cash above the weekly instalments.",
+  "status.hint.liquidation": "Your planes are being sold to cover the overdraft.",
+  "status.restructure.title": "Restructuring offer",
+  "status.restructure.body": "Selling your planes did not cover your debts (cash {cash}). Your creditors offer a restructuring:",
+  "status.restructure.debt": "All debt becomes one long loan at a high rate.",
+  "status.restructure.fleet": "The cheaper half of your fleet is sold.",
+  "status.restructure.airports": "Airports in your countries that are not hubs lose a level.",
+  "status.restructure.reputation": "Reputation falls and your credit score is reset low.",
+  "status.restructure.kept": "You keep your home country and hubs. This is only offered once.",
+  "status.restructure.deadline": "If you don't answer, it is accepted on day {day}.",
+  "status.restructure.accept": "Accept and continue",
+  "status.restructure.decline": "Decline (bankruptcy)",
+  "status.bankrupt_screen.title": "{airline} is bankrupt",
+  "status.bankrupt_screen.body": "Your airline closed on day {day}. Its highest net worth was {peak}. Start a new airline to play again."
 }

@@ -1,0 +1,10 @@
+{
+  "name": "restructure_decline",
+  "game": { "seed": 303, "airlineName": "Broke Air", "homeCountry": "GB", "difficulty": "hard" },
+  "days": 60,
+  "steps": [
+    { "atTick": 1, "command": { "type": "takeLoan", "amountCents": 1500000000, "weeks": 52 } },
+    { "atTick": 2, "command": { "type": "buyCountry", "country": "IM" } },
+    { "atTick": 1346, "command": { "type": "answerRestructuring", "accept": false } }
+  ]
+}

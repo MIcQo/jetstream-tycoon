@@ -136,11 +136,17 @@ Each milestone has a goal, its scope (issues), exit criteria and the owning agen
 - **Exit**: events and missions appear, resolve and are replayable. Checked by the golden script `08_events_missions` (GB, seed 101: a fleet mission accepted and completed, an advertising campaign accepted and revealed 5 days later, saves and reloads with the decision open and with the outcome pending), `script.TestEventsAndMissions`, `TestSaveReloadChangesNothing`, and the e2e step that accepts a mission from the board.
 
 ### M8 — Finance and onboarding
-- Loans, credit score, overdraft, status state machine, liquidation.
-- Restructuring and bankruptcy.
-- Milestones/achievements, finance charts.
-- Data-driven tutorial.
-- **Exit**: a new player finishes the tutorial in ≤ 10 min; the full status chain is covered by golden tests.
+| # | Issue | Area | Agent | Size |
+|---|---|---|---|---|
+| 8.1 | Loans: `takeLoan`/`repayLoan`, weekly instalments, missed payments, credit score (#111) | sim | sim | M |
+| 8.2 | Status machine, liquidation, restructuring (`answerRestructuring`), bankruptcy (#112) | sim | sim | M |
+| 8.3 | Milestones (`content/milestones.yaml`), finance charts, loans UI, `loanOffer` query (#113) | sim, content, web | sim, frontend | M |
+| 8.4 | Data-driven tutorial: `content/tutorial.yaml`, `tutorial` command and system, UI card with highlights (#114) | sim, content, web | sim, frontend | M |
+| 8.5 | Status banner, restructuring dialog, bankrupt screen; status-chain goldens; tutorial e2e (#115) | web, sim | frontend, qa | M |
+
+- **Exit**: a new player finishes the tutorial in ≤ 10 min; the full status chain is covered by golden tests. Checked by:
+  - the golden scripts `10_status_chain` (GB, seed 303, hard: a $15M loan spent on a country; missed instalments → DISTRESS, liquidation of the fleet, a restructuring offer left unanswered and accepted by default across a save/reload, then trouble again with none left → BANKRUPT) and `11_restructure_decline` (the offer declined → BANKRUPT), with `script.TestStatusChain`, `TestRestructureDeclined`, `TestOverextendedAirline` and `sim/systems/status` unit tests;
+  - the golden script `09_tutorial` (`TestTutorialScript`) and `web/e2e/m8-onboarding.mjs`, which plays every tutorial step through the UI (≈ 25 s automated; limit 10 min), then opens saves made by `tools/scriptsave` to check the banner, the restructuring dialog and the bankrupt screen.
 
 ### M8.5 — AI airlines
 - Controller interface; utility AI generators + scoring.

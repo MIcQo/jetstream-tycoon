@@ -490,7 +490,8 @@ Implementation (M8.2):
   - restructurings left, AI: restructures at once;
   - none left: BANKRUPT, final.
 - Commands from an airline in liquidation, restructuring or bankruptcy are rejected (`errors.cmd.airline_inactive`), except `answerRestructuring`.
-- Restructuring (`sim/finance.Restructure`) books a negative cash balance back to zero under `financing`; the new loan carries all debt at `restructureRate` over `restructureWeeks`. Each status change is news (`finance.news.status_changed{from,to}`, `restructure_offer`, `restructured`, `bankrupt`).
+- UI (M8.5): a banner while WARNING/DISTRESS/LIQUIDATION; a dialog for the restructuring offer (the game pauses; Accept / Decline); a bankrupt screen (pauses; New game). The tutorial card hides while either is open. `tools/scriptsave` writes a save of a golden script after N days, for e2e tests of these states.
+- Restructuring (`sim/finance.Restructure`) books a negative cash balance back to zero under `financing`; the new loan carries all debt at `restructureRate` over `restructureWeeks`. Each status change is news (`finance.news.status_changed{previous,status}`, `restructure_offer`, `restructured`, `bankrupt`).
 
 ## 9. Local saves
 - `SaveStore` interface with one implementation per platform:

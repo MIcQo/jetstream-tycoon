@@ -25,6 +25,7 @@ export function useParams() {
       else if (k === "country") out[k] = countryName(t, v);
       else if (k === "model") out[k] = t(catalog?.planes.find((m) => m.id === v)?.nameKey ?? v);
       else if (k === "target") out[k] = formatMoney(Number(v), locale);
+      else if (k === "status" || k === "previous") out[k] = t(`status.${v}`);
       else out[k] = v;
     }
     return out;

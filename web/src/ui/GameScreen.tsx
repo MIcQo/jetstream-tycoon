@@ -14,6 +14,7 @@ import { PlanePanel } from "./panels/PlanePanel";
 import { RoutePanel } from "./panels/RoutePanel";
 import { FinanceTab } from "./panels/Finance";
 import { FleetTab, RoutesTab } from "./panels/Tabs";
+import { BankruptScreen, RestructuringDialog, StatusBanner } from "./Status";
 import { TutorialCard } from "./Tutorial";
 
 type Tab = "map" | "fleet" | "routes" | "missions" | "finance";
@@ -86,6 +87,7 @@ export function GameScreen() {
           </button>
         </header>
         <div class="body">
+          <StatusBanner />
           <div class="map-area" data-tutorial="map">
             <MapView
               t={t}
@@ -148,6 +150,8 @@ export function GameScreen() {
             </button>
           ))}
         </nav>
+        <RestructuringDialog />
+        <BankruptScreen />
         <TutorialCard onHighlight={(id) => id === "panel" && setSheetOpen(true)} />
         {errorKey && (
           <div class="toast" role="alert">

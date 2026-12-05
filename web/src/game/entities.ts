@@ -13,6 +13,7 @@ export interface Airline {
   creditScore?: number;
   restructuringsLeft?: number;
   restructureTick?: number;
+  negativeDays?: number;
   hubs: string[] | null;
   today?: Record<string, number>;
   ops?: { flights: number; onTime: number; delayed: number; cancelled: number };

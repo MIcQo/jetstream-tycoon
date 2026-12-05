@@ -33,7 +33,7 @@ func chain(s *state.State) (out []string) {
 	for _, n := range s.News {
 		switch n.Key {
 		case status.KeyChanged:
-			out = append(out, n.Params["to"])
+			out = append(out, n.Params["status"])
 		case status.KeyOffer:
 			out = append(out, "offer")
 		case status.KeyRestructured:

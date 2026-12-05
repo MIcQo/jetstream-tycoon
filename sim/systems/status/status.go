@@ -15,7 +15,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
-// News keys (params: from, to; restructured and bankrupt have none).
+// News keys (params: previous, status; restructured and bankrupt have none).
 const (
 	KeyChanged      = "finance.news.status_changed"
 	KeyOffer        = "finance.news.restructure_offer"
@@ -63,7 +63,7 @@ func Update(c *engine.TickCtx, a *state.Airline) {
 	switch {
 	case a.CashCents < 0 && (a.NegativeDays >= f.LiquidationDays || a.Status == state.StatusLiquidation):
 		if from != state.StatusLiquidation {
-			news(c, a, KeyChanged, map[string]string{"from": from, "to": state.StatusLiquidation})
+			news(c, a, KeyChanged, map[string]string{"previous": from, "status": state.StatusLiquidation})
 			from = state.StatusLiquidation
 		}
 		a.Status = state.StatusLiquidation
@@ -86,7 +86,7 @@ func Update(c *engine.TickCtx, a *state.Airline) {
 		a.Status = state.StatusOK
 	}
 	if a.Status != from {
-		news(c, a, KeyChanged, map[string]string{"from": from, "to": a.Status})
+		news(c, a, KeyChanged, map[string]string{"previous": from, "status": a.Status})
 	}
 }
 

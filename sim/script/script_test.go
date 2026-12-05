@@ -240,7 +240,7 @@ func TestOverextendedAirline(t *testing.T) {
 	var chain []string
 	for _, n := range st.News {
 		if n.Key == "finance.news.status_changed" {
-			chain = append(chain, n.Params["to"])
+			chain = append(chain, n.Params["status"])
 		}
 	}
 	owned := 0 // the starter plane and the skylark bought on day 0
@@ -298,5 +298,54 @@ func TestTutorialScript(t *testing.T) {
 	tu := st.Tutorial
 	if tu.Active || tu.Skipped || tu.DoneAt != 100 {
 		t.Errorf("tutorial %+v, want finished at tick 100", tu)
+	}
+}
+
+// statusChain lists the player's status news in order: the "to" of each
+// change, and offer / restructured / bankrupt.
+func statusChain(s *state.State) []string {
+	var out []string
+	for _, n := range s.News {
+		if n.Airline != state.PlayerID {
+			continue
+		}
+		switch n.Key {
+		case "finance.news.status_changed":
+			out = append(out, n.Params["status"])
+		case "finance.news.restructure_offer":
+			out = append(out, "offer")
+		case "finance.news.restructured":
+			out = append(out, "restructured")
+		case "finance.news.bankrupt":
+			out = append(out, "bankrupt")
+		}
+	}
+	return out
+}
+
+// The full status chain (M8 exit): a loan spent on a country, missed
+// instalments (distress), liquidation of the fleet, a restructuring offer
+// left unanswered (accepted by default, across a save and reload), then
+// trouble again with no restructuring left: bankruptcy.
+func TestStatusChain(t *testing.T) {
+	st := scenario(t, "status_chain").Engine.State
+	want := "distress,liquidation,distress,liquidation,offer,restructured,warning,distress,liquidation,bankrupt"
+	if got := strings.Join(statusChain(st), ","); got != want {
+		t.Errorf("chain %s\nwant  %s", got, want)
+	}
+	p := st.Player()
+	if p.Status != state.StatusBankrupt || p.RestructuringsLeft != 0 {
+		t.Errorf("end: %s, %d restructurings left", p.Status, p.RestructuringsLeft)
+	}
+}
+
+// Declining the restructuring offer ends the airline at once.
+func TestRestructureDeclined(t *testing.T) {
+	st := scenario(t, "restructure_decline").Engine.State
+	if got := strings.Join(statusChain(st), ","); got != "distress,liquidation,distress,liquidation,offer,bankrupt" {
+		t.Errorf("chain %s", got)
+	}
+	if p := st.Player(); p.Status != state.StatusBankrupt || p.RestructuringsLeft != 1 {
+		t.Errorf("end: %s, %d restructurings left", p.Status, p.RestructuringsLeft)
 	}
 }

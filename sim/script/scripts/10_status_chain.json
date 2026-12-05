@@ -1,0 +1,10 @@
+{
+  "name": "status_chain",
+  "game": { "seed": 303, "airlineName": "Broke Air", "homeCountry": "GB", "difficulty": "hard" },
+  "days": 80,
+  "steps": [
+    { "atTick": 1, "command": { "type": "takeLoan", "amountCents": 1500000000, "weeks": 52 } },
+    { "atTick": 2, "command": { "type": "buyCountry", "country": "IM" } },
+    { "atTick": 1350, "saveReload": true }
+  ]
+}

@@ -1,6 +1,7 @@
 package command
 
 import (
+	"github.com/MIcQo/jetstream-tycoon/sim/events"
 	"github.com/MIcQo/jetstream-tycoon/sim/finance"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
@@ -34,8 +35,10 @@ func (x AnswerRestructuring) Apply(c *Ctx) {
 	a := c.Actor()
 	if x.Accept {
 		finance.Restructure(c.State, c.Data, a)
+		events.AddNews(c.State, c.Data, state.News{Tick: c.State.Tick, Airline: a.ID, Key: "finance.news.restructured"})
 		return
 	}
 	a.Status = state.StatusBankrupt
 	a.RestructureTick = 0
+	events.AddNews(c.State, c.Data, state.News{Tick: c.State.Tick, Airline: a.ID, Key: "finance.news.bankrupt"})
 }

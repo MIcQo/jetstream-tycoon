@@ -1,6 +1,6 @@
 import { useEffect } from "preact/hooks";
 
-import { tutorialState } from "../game/entities";
+import { player, tutorialState } from "../game/entities";
 import { useStore } from "../game/store";
 import { useUi } from "./context";
 
@@ -18,7 +18,10 @@ export function TutorialCard({ onHighlight }: { onHighlight?: (id: string) => vo
   const catalog = useStore(game.store, (s) => s.catalog);
   const steps = catalog?.tutorial ?? [];
   const tu = tutorialState(world);
-  const step = tu?.active ? steps[tu.step] : undefined;
+  const status = player(world)?.status;
+  // Hidden while a restructuring offer or the bankrupt screen is open.
+  const blocked = status === "restructuring" || status === "bankrupt";
+  const step = tu?.active && !blocked ? steps[tu.step] : undefined;
   const highlight = step?.highlight;
 
   useEffect(() => {

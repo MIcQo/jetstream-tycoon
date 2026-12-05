@@ -143,7 +143,7 @@
   "finance.news.loan_repaid": "Loan repaid in full.",
   "finance.news.payment_missed": "A loan payment was missed: your credit score drops and the rate rises.",
   "errors.cmd.no_restructure_offer": "There is no restructuring offer to answer.",
-  "finance.news.status_changed": "Financial status changed: {from} → {to}.",
+  "finance.news.status_changed": "Financial status: {status}.",
   "finance.news.restructure_offer": "Creditors offer a restructuring. Answer within a week, or it is accepted by default.",
   "finance.news.restructured": "Restructured: all debt merged into one long loan and half the fleet sold.",
   "finance.news.bankrupt": "The airline is bankrupt.",
@@ -192,5 +192,11 @@
   "tutorial.done.body": "That's the basics. Grow your network, watch your rivals and reach the milestones in Finance. You can replay this tutorial from Finance.",
   "errors.cmd.tutorial_action": "Unknown tutorial action.",
   "errors.cmd.no_tutorial": "The tutorial isn't running.",
-  "errors.cmd.tutorial_step": "Finish this step first."
+  "errors.cmd.tutorial_step": "Finish this step first.",
+  "status.warning": "Warning — cash below zero",
+  "status.distress": "Distress — a loan payment was missed",
+  "status.liquidation": "Liquidation — planes are being sold",
+  "status.restructuring": "Restructuring offered",
+  "status.bankrupt": "Bankrupt",
+  "status.ok": "OK"
 }

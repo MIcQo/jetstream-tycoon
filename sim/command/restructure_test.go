@@ -22,7 +22,7 @@ func TestAnswerRestructuring(t *testing.T) {
 	if err := run(s, b, state.PlayerID, command.AnswerRestructuring{Accept: true}); err != nil {
 		t.Fatal(err)
 	}
-	if p.Status != state.StatusOK || p.RestructuringsLeft != 0 || p.CashCents < 0 || p.RestructureTick != 0 {
+	if p.Status != state.StatusOK || p.RestructuringsLeft != 0 || p.CashCents < 0 || p.RestructureTick != 0 || s.News[len(s.News)-1].Key != "finance.news.restructured" {
 		t.Errorf("accepted: %+v", p)
 	}
 
@@ -30,7 +30,7 @@ func TestAnswerRestructuring(t *testing.T) {
 	if err := run(s, b, state.PlayerID, command.AnswerRestructuring{}); err != nil {
 		t.Fatal(err)
 	}
-	if p.Status != state.StatusBankrupt || p.RestructureTick != 0 {
+	if p.Status != state.StatusBankrupt || p.RestructureTick != 0 || s.News[len(s.News)-1].Key != "finance.news.bankrupt" {
 		t.Errorf("declined: %s %d", p.Status, p.RestructureTick)
 	}
 	if (command.AnswerRestructuring{}).Type() != "answerRestructuring" {

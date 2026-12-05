@@ -14,7 +14,7 @@
     "test:fuzz": "vitest run --config vitest.fuzz.config.ts",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:mutate": "node scripts/mutate.mjs",
-    "test:e2e": "node scripts/copy-wasm-exec.mjs && node e2e/m3-loop.mjs"
+    "test:e2e": "node scripts/copy-wasm-exec.mjs && node e2e/m3-loop.mjs && node e2e/m8-onboarding.mjs"
   },
   "devDependencies": {
     "@eslint/js": ">=9.17.0",
