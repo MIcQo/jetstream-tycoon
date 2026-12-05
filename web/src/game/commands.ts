@@ -21,7 +21,9 @@ export type Command =
   | { type: "overhaulPlane"; plane: string }
   | { type: "buyUsedPlane"; offer: string }
   | { type: "resolveEvent"; pending: string; choice: string }
-  | { type: "acceptMission"; mission: string };
+  | { type: "acceptMission"; mission: string }
+  | { type: "takeLoan"; amountCents: number; weeks: number }
+  | { type: "repayLoan"; loan: string; amountCents?: number };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =

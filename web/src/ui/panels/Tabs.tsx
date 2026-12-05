@@ -96,7 +96,7 @@ export function RoutesTab() {
 }
 
 /** Order of the ledger categories in the finance table. */
-const CATEGORIES = ["tickets", "feeShare", "fuel", "fees", "planes", "airports", "countries", "leases", "interest", "invest", "events"];
+const CATEGORIES = ["tickets", "feeShare", "fuel", "fees", "planes", "airports", "countries", "leases", "interest", "invest", "events", "financing"];
 
 export function FinanceTab() {
   const { t, locale, game } = useUi();

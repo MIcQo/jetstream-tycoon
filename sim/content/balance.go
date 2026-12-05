@@ -155,6 +155,12 @@ type FinanceBalance struct {
 	LiquidationDays int          `json:"liquidationDays"`
 	Restructurings  int          `json:"restructurings"`
 	MaxLoanWeeks    int          `json:"maxLoanWeeks"`
+	MinLoanWeeks    int          `json:"minLoanWeeks"`
+	MinLoanCents    int64        `json:"minLoanCents"`
+	// MaxDebtShare caps loans: total debt after a new loan ≤ MaxDebtShare · gross assets.
+	MaxDebtShare float64 `json:"maxDebtShare"`
+	// MissedRatePenalty is added to a loan's annual rate for each missed instalment.
+	MissedRatePenalty float64 `json:"missedRatePenalty"`
 }
 
 // CreditTier: the spread above BaseRate for a credit score at or above MinScore.

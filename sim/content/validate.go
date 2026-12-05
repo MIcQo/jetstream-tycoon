@@ -236,7 +236,11 @@ func (v *checker) balance(b Balance) {
 	v.num("balance.finance.overdraftRate", fi.OverdraftRate, fi.BaseRate, 2)
 	v.integer("balance.finance.liquidationDays", int64(fi.LiquidationDays), 1, 365)
 	v.integer("balance.finance.restructurings", int64(fi.Restructurings), 0, 10)
-	v.integer("balance.finance.maxLoanWeeks", int64(fi.MaxLoanWeeks), 4, 52*30)
+	v.integer("balance.finance.minLoanWeeks", int64(fi.MinLoanWeeks), 1, 52)
+	v.integer("balance.finance.maxLoanWeeks", int64(fi.MaxLoanWeeks), int64(max(fi.MinLoanWeeks, 4)), 52*30)
+	v.integer("balance.finance.minLoanCents", fi.MinLoanCents, 1, 1_000_000_000_00)
+	v.num("balance.finance.maxDebtShare", fi.MaxDebtShare, 0.05, 1)
+	v.num("balance.finance.missedRatePenalty", fi.MissedRatePenalty, 0, 0.5)
 	v.creditTiers(fi.CreditTiers)
 
 	co := b.Competition

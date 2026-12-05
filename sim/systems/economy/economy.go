@@ -41,7 +41,7 @@ func closeDay(c *engine.TickCtx, a *state.Airline) {
 	var operating int64
 	for _, cat := range state.SortedKeys(a.Today) {
 		flows[cat] = a.Today[cat]
-		if cat != state.CatInvest {
+		if cat != state.CatInvest && cat != state.CatFinancing {
 			operating += a.Today[cat]
 		}
 	}

@@ -228,5 +228,11 @@
   "panel.missions.accept": "Accept",
   "panel.missions.days_left": "{days, plural, one {# day} other {# days}} left",
   "panel.news.title": "News",
-  "panel.news.empty": "Nothing has happened yet."
+  "panel.news.empty": "Nothing has happened yet.",
+  "errors.cmd.loan_amount": "That loan amount isn't possible.",
+  "errors.cmd.loan_weeks": "Choose a loan term the bank offers.",
+  "errors.cmd.no_credit": "Your credit score is too low for a loan.",
+  "errors.cmd.debt_limit": "The bank won't lend that much against your assets.",
+  "errors.cmd.no_loan": "That loan doesn't exist.",
+  "ledger.financing": "Loans"
 }

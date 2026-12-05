@@ -37,6 +37,9 @@ type Airline struct {
 	Revenue30d int     `expr:"revenue30d"` // ticket revenue of the last 30 closed days
 	Profit30d  int     `expr:"profit30d"`  // operating result of the last 30 closed days
 	PaxToday   int     `expr:"paxToday"`
+	Debt       int     `expr:"debt"` // loan balances + overdraft
+	Credit     int     `expr:"creditScore"`
+	Loans      int     `expr:"loans"`
 }
 
 // NewEnv builds the view of an airline. params may be nil.
@@ -98,7 +101,12 @@ func NewEnv(s *state.State, c *content.Content, w *content.World, airline state.
 }
 
 func facts(s *state.State, c *content.Content, w *content.World, a *state.Airline) Airline {
-	f := Airline{Cash: int(a.CashCents), Reputation: a.Reputation, Hubs: len(a.Hubs)}
+	f := Airline{Cash: int(a.CashCents), Reputation: a.Reputation, Hubs: len(a.Hubs), Credit: a.CreditScore, Debt: int(econ.Debt(s, a.ID))}
+	for _, id := range state.SortedKeys(s.Loans) {
+		if s.Loans[id].AirlineID == a.ID {
+			f.Loans++
+		}
+	}
 	f.NetWorth = int(econ.NetWorth(s, c, w, a.ID))
 	for _, id := range state.SortedKeys(s.Routes) {
 		if r := s.Routes[id]; r.AirlineID == a.ID {

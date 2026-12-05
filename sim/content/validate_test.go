@@ -71,7 +71,7 @@ func validBalance() content.Balance {
 		Fuel:       content.FuelBalance{MeanCentsPerUnit: 80, Theta: 0.05, Sigma: 0.02, ShockChance: 0.01, ShockMin: 0.2, ShockMax: 0.6, ShockDays: 20, MinFactor: 0.4, MaxFactor: 3},
 		Countries:  content.CountryBalance{PriceK: 5000, UpkeepShare: 0.0005, StartCashCents: 20_000_000_00, StartCashMinCents: 10_000_000_00, StartCashMaxCents: 60_000_000_00, StartCashExponent: 0.3, OwnerFeeShare: 0.3, ActiveServiceDays: 7},
 		Leases:     content.LeaseBalance{UpfrontShareMin: 0.05, UpfrontShareMax: 0.15, YearlyLeaseShare: 0.3, LeasedFeeMultiplier: 1.5},
-		Finance: content.FinanceBalance{BaseRate: 0.04, OverdraftRate: 0.25, LiquidationDays: 14, Restructurings: 1, MaxLoanWeeks: 520,
+		Finance: content.FinanceBalance{BaseRate: 0.04, OverdraftRate: 0.25, LiquidationDays: 14, Restructurings: 1, MaxLoanWeeks: 520, MinLoanWeeks: 4, MinLoanCents: 10_000_000, MaxDebtShare: 0.6, MissedRatePenalty: 0.02,
 			CreditTiers: []content.CreditTier{{MinScore: 800, Spread: 0.01}, {MinScore: 350, Spread: 0.1}, {MinScore: 0, Spread: 0.1, NoLoans: true}}},
 		Competition: content.CompetitionBalance{PriceAdjust: 0.1, UndercutShare: 0.6, UndercutDays: 7, UndercutMin: 0.05, UndercutMax: 0.1,
 			UndercutChance: 0.5, PriceNoise: 0.1, PriceSpread: 0.15, QualityMin: 0.85, QualityMax: 1.1, SmallMarketPax: 300, BigMarketPax: 3000, MinWeight: 0.25},

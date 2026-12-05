@@ -78,6 +78,10 @@ finance:
   liquidationDays: 14
   restructurings: 1
   maxLoanWeeks: 520
+  minLoanWeeks: 4
+  minLoanCents: 10000000           # $100k
+  maxDebtShare: 0.6                # total debt ≤ 60% of gross assets
+  missedRatePenalty: 0.02          # +2%/year on a loan per missed instalment
 competition:
   priceAdjust: 0.1
   undercutShare: 0.6

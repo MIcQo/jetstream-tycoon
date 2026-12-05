@@ -134,5 +134,12 @@
   "missions.fleet_growth.title": "Grow the fleet",
   "missions.fleet_growth.body": "Own {planes} planes.",
   "missions.news.completed": "Mission complete! The reward has been paid.",
-  "missions.news.failed": "Mission failed: the deadline passed."
+  "missions.news.failed": "Mission failed: the deadline passed.",
+  "errors.cmd.loan_amount": "That loan amount isn't possible.",
+  "errors.cmd.loan_weeks": "Choose a loan term the bank offers.",
+  "errors.cmd.no_credit": "Your credit score is too low for a loan.",
+  "errors.cmd.debt_limit": "The bank won't lend that much against your assets.",
+  "errors.cmd.no_loan": "That loan doesn't exist.",
+  "finance.news.loan_repaid": "Loan repaid in full.",
+  "finance.news.payment_missed": "A loan payment was missed: your credit score drops and the rate rises."
 }

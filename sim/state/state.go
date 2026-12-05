@@ -83,6 +83,9 @@ type Airline struct {
 	Status             string    `json:"status"` // ok | warning | distress | liquidation | bankrupt
 	RestructuringsLeft int       `json:"restructuringsLeft"`
 	Hubs               []string  `json:"hubs"` // IATA, sorted
+	// MissedTicks are the ticks of missed loan instalments in the last 365 days
+	// (credit score).
+	MissedTicks []int64 `json:"missedTicks,omitempty"`
 	// EventTicks is when each event last fired for this airline (cooldowns).
 	EventTicks map[string]int64 `json:"eventTicks,omitempty"`
 	// Today is today's money flow by ledger category (Cat*), in cents: income
@@ -154,6 +157,7 @@ const (
 	CatFees      = "fees"      // airport fees paid
 	CatFeeShare  = "feeShare"  // the owner's share of other airlines' fees
 	CatEvents    = "events"    // event and investment costs and payouts, mission rewards
+	CatFinancing = "financing" // loans taken (+) and principal repaid (−); not operating
 )
 
 // TicksPerYear is the length of a lease year (365 game days).
@@ -313,6 +317,8 @@ type Loan struct {
 	WeeksLeft       int       `json:"weeksLeft"`
 	InstalmentCents int64     `json:"instalmentCents"`
 	MissedPayments  int       `json:"missedPayments"`
+	TakenTick       int64     `json:"takenTick"`
+	NextDueTick     int64     `json:"nextDueTick"` // the next weekly instalment
 }
 
 // Offer is a country buyout or airline takeover between airlines.
