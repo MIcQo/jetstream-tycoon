@@ -1,0 +1,48 @@
+# Milestones (VISION: milestones and achievements). Checked at the end of every
+# day for the player, in this order; each is reached once. Conditions and
+# reward formulas are expressions (sim/rules); money is in cents.
+# Texts: milestones.<id>.title / .body in content/i18n.
+- id: first_route
+  condition: "airline.routes >= 1"
+  reward:
+    - {action: reputation, formula: "1"}
+- id: first_hub
+  condition: "airline.hubs >= 1"
+  reward:
+    - {action: reputation, formula: "1"}
+- id: fleet_5
+  condition: "airline.planes >= 5"
+  reward:
+    - {action: reputation, formula: "1"}
+- id: airports_5
+  condition: "airline.airports >= 5"
+  reward:
+    - {action: reputation, formula: "1"}
+- id: second_country
+  condition: "airline.countries >= 2"
+  reward:
+    - {action: reputation, formula: "2"}
+- id: profitable_month
+  condition: "day >= 30 && airline.profit30d >= 100000000"   # $1M operating profit in 30 days
+  reward:
+    - {action: reputation, formula: "2"}
+- id: busy_day
+  condition: "airline.paxToday >= 10000"
+  reward:
+    - {action: reputation, formula: "2"}
+- id: all_regions
+  condition: "airline.regions >= 5"
+  reward:
+    - {action: reputation, formula: "3"}
+- id: fleet_100
+  condition: "airline.planes >= 100"
+  reward:
+    - {action: reputation, formula: "3"}
+- id: net_worth_1b
+  condition: "airline.netWorth >= 100000000000"   # $1B
+  reward:
+    - {action: reputation, formula: "5"}
+- id: number_one
+  condition: "day >= 90 && airline.routes >= 1 && rank() == 1"
+  reward:
+    - {action: reputation, formula: "5"}

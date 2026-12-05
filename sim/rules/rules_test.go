@@ -45,6 +45,7 @@ func TestEnvAndExpressions(t *testing.T) {
 		"ownsCountry('GB') && !ownsCountry('FR') && airportLevel('LHR') == 4 && airportLevel('XXX') == 0",
 		"routePax('LHR', 'EDI') == 80 && routeLoad('EDI', 'LHR') == 0.8 && routeLoad('LHR', 'CDG') == 0.0",
 		"max(1, 2) == 2 && round(2.6) == 3.0 && abs(-1) == 1",
+		"airline.regions == 1 && rank() == 1",
 	}
 	formulas := []string{"airline.revenue30d * 0.1", "max(200000, airline.cash / 100)"}
 	progs, err := rules.NewPrograms(conds, formulas)
@@ -168,4 +169,24 @@ func contains(s, sub string) bool {
 		}
 	}
 	return false
+}
+
+func TestRegionsAndRank(t *testing.T) {
+	s, b := world(t)
+	s.Routes["rt2"] = &state.Route{ID: "rt2", AirlineID: "P", From: "LHR", To: "JFK"}
+	s.Routes["rt3"] = &state.Route{ID: "rt3", AirlineID: "P", From: "XXX", To: "SYD"}
+	s.Airlines["A1"] = &state.Airline{ID: "A1", CashCents: 1 << 50, Status: state.StatusOK}
+	s.Airlines["A2"] = &state.Airline{ID: "A2", CashCents: 1 << 51, Status: state.StatusBankrupt}
+	s.Airlines["A3"] = &state.Airline{ID: "A3", CashCents: 1, Status: state.StatusOK}
+	env := rules.NewEnv(s, &b.Content, &b.World, "P", nil)
+	if env.Airline.Regions != 3 { // Europe, Americas, Oceania; XXX is unknown
+		t.Errorf("regions %d", env.Airline.Regions)
+	}
+	if r := env.Rank(); r != 2 {
+		t.Errorf("rank %d: only A1 is ahead (A2 is bankrupt, A3 behind)", r)
+	}
+	s.Airlines["A1"].CashCents = s.Airlines["P"].CashCents // a tie keeps first place
+	if r := rules.NewEnv(s, &b.Content, &b.World, "P", nil).Rank(); r != 1 {
+		t.Errorf("tie rank %d", r)
+	}
 }

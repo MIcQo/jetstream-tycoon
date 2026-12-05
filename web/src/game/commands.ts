@@ -30,7 +30,20 @@ export type Command =
 export type SimQuery =
   | { type: "catalog" }
   | { type: "quote"; command: Command }
-  | { type: "routeForecast"; from?: string; to?: string; route?: string; priceCents?: number; priceBizCents?: number };
+  | { type: "routeForecast"; from?: string; to?: string; route?: string; priceCents?: number; priceBizCents?: number }
+  | { type: "loanOffer"; amountCents?: number; weeks?: number };
+
+/** What the bank offers the player now (sim/bridge LoanOffer). */
+export interface LoanOffer {
+  ok: boolean;
+  creditScore: number;
+  annualRate: number;
+  minCents: number;
+  maxCents: number;
+  minWeeks: number;
+  maxWeeks: number;
+  instalmentCents: number;
+}
 
 export interface PlaneModel {
   id: string;
@@ -65,6 +78,8 @@ export interface Catalog {
   planes: PlaneModel[];
   airportLevels: AirportLevel[];
   events?: EventInfo[];
+  /** Milestone IDs in content order. */
+  milestones?: string[];
 }
 
 /** An event's choices, in order (outcomes stay hidden). */
@@ -139,4 +154,5 @@ export interface QueryResults {
   catalog: Catalog;
   quote: Quote;
   routeForecast: RouteForecast;
+  loanOffer: LoanOffer;
 }

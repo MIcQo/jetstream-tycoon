@@ -72,7 +72,13 @@ var collections = []collection{
 	coll("missions", func(s *state.State) map[state.ID]*state.Mission { return s.Missions }),
 	coll("pending", func(s *state.State) map[state.ID]*state.PendingEvent { return s.Pending }),
 	coll("modifiers", func(s *state.State) map[string]*state.Modifier { return s.Modifiers }),
-	coll("milestones", func(s *state.State) map[string]int64 { return s.Milestones }),
+	coll("milestones", func(s *state.State) map[string]milestoneView {
+		m := make(map[string]milestoneView, len(s.Milestones))
+		for _, id := range state.SortedKeys(s.Milestones) {
+			m[id] = milestoneView{s.Milestones[id]}
+		}
+		return m
+	}),
 	single("world", func(s *state.State) worldView { return worldView{s.Fuel, s.UsedMarket} }),
 	single("news", func(s *state.State) newsView { return newsView{s.News} }),
 }
@@ -81,6 +87,11 @@ var collections = []collection{
 type worldView struct {
 	Fuel       state.Fuel       `json:"fuel"`
 	UsedMarket state.UsedMarket `json:"usedMarket"`
+}
+
+// milestoneView is a reached milestone (ID → the tick it was reached).
+type milestoneView struct {
+	Tick int64 `json:"tick"`
 }
 
 // newsView is the news feed (one entity with ID "news"), newest last.

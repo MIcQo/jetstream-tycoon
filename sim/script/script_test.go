@@ -205,7 +205,11 @@ func scenario(t *testing.T, name string) script.Result {
 // M3 exit criterion: with the starter kit (home hub, one plane, starting cash),
 // opening one domestic route makes a positive daily operating profit by day 3.
 func TestFirstRouteProfit(t *testing.T) {
-	h := scenario(t, "first_route_profit").Engine.State.Player().History
+	st := scenario(t, "first_route_profit").Engine.State
+	if tick, ok := st.Milestones["first_route"]; !ok || tick >= 2*24 {
+		t.Errorf("first_route milestone %d %v, want day 0 or 1", tick, ok)
+	}
+	h := st.Player().History
 	if len(h) < 4 {
 		t.Fatalf("only %d days of history", len(h))
 	}

@@ -12,7 +12,8 @@ import { CountryPanel } from "./panels/CountryPanel";
 import { EventPrompts, MissionsTab } from "./panels/Events";
 import { PlanePanel } from "./panels/PlanePanel";
 import { RoutePanel } from "./panels/RoutePanel";
-import { FinanceTab, FleetTab, RoutesTab } from "./panels/Tabs";
+import { FinanceTab } from "./panels/Finance";
+import { FleetTab, RoutesTab } from "./panels/Tabs";
 
 type Tab = "map" | "fleet" | "routes" | "missions" | "finance";
 

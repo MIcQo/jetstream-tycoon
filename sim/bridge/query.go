@@ -15,6 +15,7 @@ import (
 //	{"type":"catalog"}                                   → Catalog
 //	{"type":"quote","command":{...}}                     → Quote
 //	{"type":"routeForecast","from","to","route"?,"priceCents"?,"priceBizCents"?} → RouteForecast
+//	{"type":"loanOffer","amountCents"?,"weeks"?}         → LoanOffer
 //
 // Queries never change the running game.
 func (s *Session) Query(requestJSON string) (string, error) {
@@ -29,6 +30,8 @@ func (s *Session) Query(requestJSON string) (string, error) {
 		PriceCents int64           `json:"priceCents"`
 		PriceBiz   int64           `json:"priceBizCents"`
 		Route      state.ID        `json:"route"`
+		Amount     int64           `json:"amountCents"`
+		Weeks      int             `json:"weeks"`
 	}
 	if err := json.Unmarshal([]byte(requestJSON), &req); err != nil {
 		return "", fmt.Errorf("query: %w", err)
@@ -43,9 +46,14 @@ func (s *Session) Query(requestJSON string) (string, error) {
 				cat.Events[i].Choices = append(cat.Events[i].Choices, ch.ID)
 			}
 		}
+		for _, m := range c.Milestones {
+			cat.Milestones = append(cat.Milestones, m.ID)
+		}
 		return marshal(cat)
 	case "quote":
 		return marshal(s.quote(req.Command))
+	case "loanOffer":
+		return marshal(s.loanOffer(req.Amount, req.Weeks))
 	case "routeForecast":
 		return marshal(s.routeForecast(forecastReq{From: req.From, To: req.To, Route: req.Route, PriceCents: req.PriceCents, PriceBizCents: req.PriceBiz}))
 	}
@@ -57,6 +65,7 @@ type Catalog struct {
 	Planes        []content.PlaneModel   `json:"planes"`
 	AirportLevels []content.AirportLevel `json:"airportLevels"`
 	Events        []EventInfo            `json:"events"`
+	Milestones    []string               `json:"milestones"` // IDs, in content order
 }
 
 // EventInfo is what the UI needs to show an event prompt: its choices, in
@@ -207,4 +216,36 @@ func (s *Session) routeForecast(q forecastReq) RouteForecast {
 		DemandPerDay: f.Eco.Demand, Share: f.Eco.Share,
 		Forecast: f, Competitors: comps, Outlook: econ.Outlook(c, a, b, r.Km, st.Day()),
 	}
+}
+
+// LoanOffer is what the bank offers the player now (M8.1): the rate for its
+// credit score, the loan limits and, for an amount and term, the weekly
+// instalment.
+type LoanOffer struct {
+	OK              bool    `json:"ok"` // the credit score allows a loan
+	CreditScore     int     `json:"creditScore"`
+	AnnualRate      float64 `json:"annualRate"`
+	MinCents        int64   `json:"minCents"`
+	MaxCents        int64   `json:"maxCents"` // the room under the debt limit
+	MinWeeks        int     `json:"minWeeks"`
+	MaxWeeks        int     `json:"maxWeeks"`
+	InstalmentCents int64   `json:"instalmentCents"`
+}
+
+func (s *Session) loanOffer(amount int64, weeks int) LoanOffer {
+	p := s.engine.State.Player()
+	f := s.engine.Data.Content.Balance.Finance
+	if p == nil {
+		return LoanOffer{}
+	}
+	rate, ok := econ.LoanRate(f, p.CreditScore)
+	o := LoanOffer{
+		OK: ok, CreditScore: p.CreditScore, AnnualRate: rate, MinCents: f.MinLoanCents,
+		MaxCents: max(0, command.DebtRoom(s.engine.CommandCtx(state.PlayerID), state.PlayerID)),
+		MinWeeks: f.MinLoanWeeks, MaxWeeks: f.MaxLoanWeeks,
+	}
+	if ok && amount > 0 && weeks > 0 {
+		o.InstalmentCents = econ.Instalment(amount, rate, weeks)
+	}
+	return o
 }

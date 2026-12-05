@@ -10,6 +10,9 @@ export interface Airline {
   cashCents: number;
   reputation: number;
   status: string;
+  creditScore?: number;
+  restructuringsLeft?: number;
+  restructureTick?: number;
   hubs: string[] | null;
   today?: Record<string, number>;
   ops?: { flights: number; onTime: number; delayed: number; cancelled: number };
@@ -128,6 +131,19 @@ export interface Mission {
   status: "offered" | "active";
 }
 
+/** A loan (sim/state.Loan). */
+export interface Loan {
+  id: string;
+  airlineId: string;
+  principalCents: number;
+  balanceCents: number;
+  annualRate: number;
+  weeksLeft: number;
+  instalmentCents: number;
+  missedPayments: number;
+  nextDueTick: number;
+}
+
 /** A news feed item: an i18n key with raw params. */
 export interface NewsItem {
   tick: number;
@@ -148,6 +164,9 @@ export const planes = (w: World | undefined) => coll<Plane>(w, "planes");
 export const routes = (w: World | undefined) => coll<Route>(w, "routes");
 export const pending = (w: World | undefined) => coll<PendingEvent>(w, "pending");
 export const missions = (w: World | undefined) => coll<Mission>(w, "missions");
+export const loans = (w: World | undefined) => coll<Loan>(w, "loans");
+/** Reached milestones: ID → the tick it was reached. */
+export const milestonesReached = (w: World | undefined) => coll<{ tick: number }>(w, "milestones");
 export const news = (w: World | undefined): NewsItem[] => coll<{ items: NewsItem[] | null }>(w, "news").news?.items ?? [];
 export const worldMarket = (w: World | undefined) => coll<WorldMarket>(w, "world").world;
 

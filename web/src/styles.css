@@ -636,3 +636,104 @@ button.link {
 input[type="range"] {
   width: 100%;
 }
+
+.chart {
+  margin: 0;
+}
+
+.chart svg {
+  width: 100%;
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.spark + .spark {
+  margin-top: 8px;
+}
+
+.spark-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.chart .line {
+  fill: none;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .line.cash,
+.key.cash::before {
+  stroke: var(--accent);
+  background: var(--accent);
+}
+
+.chart .line.networth,
+.key.networth::before {
+  stroke: var(--ok);
+  background: var(--ok);
+}
+
+.chart .line.networth {
+  stroke-dasharray: 5 3; /* readable without colour */
+}
+
+.chart .zero {
+  stroke: var(--danger);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.key::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  margin-right: 4px;
+  vertical-align: middle;
+}
+
+.flows .flow {
+  width: 40%;
+}
+
+.fbar {
+  display: block;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.fbar.pos {
+  background: var(--ok);
+}
+
+.fbar.neg {
+  background: repeating-linear-gradient(45deg, var(--danger) 0 3px, transparent 3px 6px);
+  border: 1px solid var(--danger);
+}
+
+.loan-form {
+  display: grid;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.loan-form label {
+  display: grid;
+  gap: 2px;
+}
+
+.milestones li {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.milestones li:not(.reached) {
+  color: var(--muted);
+}
+
+.milestones small {
+  display: block;
+}

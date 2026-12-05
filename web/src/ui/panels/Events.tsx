@@ -120,6 +120,7 @@ export function MissionsTab() {
               <span class="tag">{t("hud.day.current", { day: Math.floor(n.tick / TICKS_PER_DAY) })}</span>
               <span>
                 {n.params?.mission && <strong>{t(`missions.${n.params.mission}.title`, fmt(n.params))} · </strong>}
+                {n.params?.milestone && <strong>{t(`milestones.${n.params.milestone}.title`)} · </strong>}
                 {t(n.key, fmt(n.params))}
               </span>
             </li>

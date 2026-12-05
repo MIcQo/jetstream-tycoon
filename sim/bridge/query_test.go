@@ -16,7 +16,7 @@ func TestQuery(t *testing.T) {
 	v := decode[bridge.View](t, must(t)(s.NewGame(`{"seed":4,"airlineName":"Q","homeCountry":"GB","difficulty":"normal"}`)))
 
 	cat := decode[bridge.Catalog](t, must(t)(s.Query(`{"type":"catalog"}`)))
-	if len(cat.Planes) < 3 || len(cat.AirportLevels) != 5 || cat.Planes[0].PriceCents <= 0 {
+	if len(cat.Planes) < 3 || len(cat.AirportLevels) != 5 || cat.Planes[0].PriceCents <= 0 || len(cat.Milestones) < 10 || cat.Milestones[0] != "first_route" {
 		t.Errorf("catalog = %+v", cat)
 	}
 
@@ -67,4 +67,17 @@ func itoa(n int64) string {
 		n /= 10
 	}
 	return string(b)
+}
+
+func TestLoanOfferQuery(t *testing.T) {
+	var s bridge.Session
+	must(t)(s.NewGame(`{"seed":4,"airlineName":"Q","homeCountry":"GB","difficulty":"normal"}`))
+	o := decode[bridge.LoanOffer](t, must(t)(s.Query(`{"type":"loanOffer","amountCents":100000000,"weeks":52}`)))
+	if !o.OK || o.AnnualRate <= 0 || o.MaxCents <= o.MinCents || o.MinWeeks <= 0 || o.MaxWeeks <= o.MinWeeks ||
+		o.InstalmentCents <= 100000000/52 || o.InstalmentCents > 100000000/52*2 {
+		t.Errorf("offer %+v", o)
+	}
+	if o := decode[bridge.LoanOffer](t, must(t)(s.Query(`{"type":"loanOffer"}`))); o.InstalmentCents != 0 || !o.OK {
+		t.Errorf("no amount: %+v", o)
+	}
 }

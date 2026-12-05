@@ -22,6 +22,7 @@ type Env struct {
 	AirportLevel func(iata string) int     `expr:"airportLevel"` // current level, 0 for unknown
 	RoutePax     func(a, b string) int     `expr:"routePax"`     // the airline's passengers on a–b today
 	RouteLoad    func(a, b string) float64 `expr:"routeLoad"`    // its load factor on a–b today (0 without seats)
+	Rank         func() int                `expr:"rank"`         // place by net worth among airlines not bankrupt (1 = first)
 }
 
 // Airline is the facts about the airline the expression is about.
@@ -40,6 +41,7 @@ type Airline struct {
 	Debt       int     `expr:"debt"` // loan balances + overdraft
 	Credit     int     `expr:"creditScore"`
 	Loans      int     `expr:"loans"`
+	Regions    int     `expr:"regions"` // world regions (continents) its routes touch
 }
 
 // NewEnv builds the view of an airline. params may be nil.
@@ -97,6 +99,16 @@ func NewEnv(s *state.State, c *content.Content, w *content.World, airline state.
 		}
 		return 0
 	}
+	e.Rank = func() int {
+		mine, rank := econ.NetWorth(s, c, w, airline), 1
+		for _, id := range state.SortedKeys(s.Airlines) {
+			o := s.Airlines[id]
+			if o.ID != airline && o.Status != state.StatusBankrupt && econ.NetWorth(s, c, w, o.ID) > mine {
+				rank++
+			}
+		}
+		return rank
+	}
 	return e
 }
 
@@ -108,12 +120,23 @@ func facts(s *state.State, c *content.Content, w *content.World, a *state.Airlin
 		}
 	}
 	f.NetWorth = int(econ.NetWorth(s, c, w, a.ID))
+	regions := map[string]bool{}
+	region := func(iata string) {
+		if ap, ok := w.Airport(iata); ok {
+			if co, ok := w.Country(ap.ISO2); ok && co.Region != "" {
+				regions[co.Region] = true
+			}
+		}
+	}
 	for _, id := range state.SortedKeys(s.Routes) {
 		if r := s.Routes[id]; r.AirlineID == a.ID {
 			f.Routes++
 			f.PaxToday += r.Today.Pax
+			region(r.From)
+			region(r.To)
 		}
 	}
+	f.Regions = len(regions)
 	for _, id := range state.SortedKeys(s.Planes) {
 		if s.Planes[id].AirlineID == a.ID {
 			f.Planes++

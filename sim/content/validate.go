@@ -48,6 +48,7 @@ func Validate(c Content, refs Refs) error {
 	v.holidays(c.Holidays)
 	v.events(c.Events)
 	v.missions(c.Missions)
+	v.milestones(c.Milestones)
 	return errors.Join(v.errs...)
 }
 
@@ -512,6 +513,27 @@ func (v *checker) missions(ms []MissionTemplate) {
 		for _, a := range append(append([]ActionSpec{}, m.Reward...), m.Penalty...) {
 			if a.Action != "cash" && a.Action != "reputation" {
 				v.fail("%s: action %q (missions: cash or reputation)", path, a.Action)
+			}
+		}
+	}
+}
+
+func (v *checker) milestones(ms []Milestone) {
+	seen := map[string]bool{}
+	for i, m := range ms {
+		path := fmt.Sprintf("milestones[%d] %s", i, m.ID)
+		if !idRe.MatchString(m.ID) || seen[m.ID] {
+			v.fail("%s: id must be unique snake_case", path)
+		}
+		seen[m.ID] = true
+		v.key(path, "milestones."+m.ID+".title")
+		v.key(path, "milestones."+m.ID+".body")
+		if m.Condition == "" {
+			v.fail("%s: needs a condition", path)
+		}
+		for _, a := range m.Reward {
+			if a.Action != "cash" && a.Action != "reputation" {
+				v.fail("%s: action %q (milestones: cash or reputation)", path, a.Action)
 			}
 		}
 	}

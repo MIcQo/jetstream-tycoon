@@ -96,6 +96,27 @@ async function acceptMission(page) {
   await page.getByTestId("news").waitFor({ state: "attached" });
 }
 
+/**
+ * Finance tab (M8.3): after a few days the cash/net-worth chart and flows
+ * show, the first_route milestone is reached, and a loan can be taken.
+ */
+async function financeAndLoan(page) {
+  await page.locator("nav.tabbar").getByRole("button", { name: "Finance" }).click();
+  await page.getByTestId("finance-chart").waitFor({ timeout: 60_000 });
+  await page.getByTestId("flows").waitFor();
+  await page.getByTestId("milestones").locator("li.reached").first().waitFor({ timeout: 30_000 });
+  await page.getByRole("button", { name: "1×" }).click().catch(() => {});
+  const form = page.getByTestId("loan-form");
+  await form.getByRole("spinbutton").fill("500000");
+  const borrow = form.getByRole("button", { name: /Borrow/ });
+  await page.waitForFunction(() => {
+    const b = [...document.querySelectorAll('[data-testid="loan-form"] button')].find((x) => /Borrow/.test(x.textContent ?? ""));
+    return b && !b.hasAttribute("disabled");
+  }, undefined, { timeout: 10_000 });
+  await borrow.click();
+  await page.getByTestId("loans").locator("li").first().waitFor({ timeout: 10_000 });
+}
+
 async function run(name, options, pick) {
   const ctx = await browser.newContext(options);
   const page = await ctx.newPage();
@@ -110,6 +131,8 @@ async function run(name, options, pick) {
     check(true, `${name}: a fare change shifts the route forecast`);
     await acceptMission(page);
     check(true, `${name}: a mission from the board can be accepted`);
+    await financeAndLoan(page);
+    check(true, `${name}: finance charts and milestones show, and a loan can be taken`);
   } catch (e) {
     check(false, `${name}: ${e.message.split("\n").slice(0, 12).join("\n")}`);
     await page.screenshot({ path: `e2e-${name}.png` }).catch(() => {});

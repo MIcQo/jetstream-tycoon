@@ -1,9 +1,9 @@
-import { player, PLAYER, planes, routes, sorted, worldMarket } from "../../game/entities";
+import { PLAYER, planes, routes, sorted, worldMarket } from "../../game/entities";
 import { useStore } from "../../game/store";
 import { Action } from "../Action";
 import { useUi } from "../context";
-import { airportName, formatMoney, number, percent, signedMoney } from "../format";
-import { Facts, Section } from "./common";
+import { airportName, formatMoney, number, percent } from "../format";
+import { Section } from "./common";
 
 export function FleetTab() {
   const { t, locale, game, select } = useUi();
@@ -91,62 +91,6 @@ export function RoutesTab() {
           </li>
         ))}
       </ul>
-    </div>
-  );
-}
-
-/** Order of the ledger categories in the finance table. */
-const CATEGORIES = ["tickets", "feeShare", "fuel", "fees", "planes", "airports", "countries", "leases", "interest", "invest", "events", "financing"];
-
-export function FinanceTab() {
-  const { t, locale, game } = useUi();
-  const world = useStore(game.store, (s) => s.world);
-  const p = player(world);
-  if (!p) return null;
-  const today = p.today ?? {};
-  const history = (p.history ?? []).slice(-14);
-  const last = p.history?.at(-1);
-  const scale = Math.max(1, ...history.map((d) => Math.abs(d.operatingCents)));
-  const cats = [...CATEGORIES, ...Object.keys(today).filter((c) => !CATEGORIES.includes(c)).sort()].filter((c) => today[c]);
-  return (
-    <div class="panel-body">
-      <h2>{t("tab.finance")}</h2>
-      <Facts
-        rows={[
-          [t("panel.finance.cash"), formatMoney(p.cashCents, locale)],
-          [t("panel.finance.net_worth"), last ? formatMoney(last.netWorthCents, locale) : "–"],
-          [t("panel.finance.reputation"), number(p.reputation, locale)],
-        ]}
-      />
-      <Section title={t("panel.finance.today")}>
-        {cats.length === 0 && <p class="hint">{t("panel.finance.nothing_yet")}</p>}
-        <table class="ledger">
-          <tbody>
-            {cats.map((c) => (
-              <tr key={c}>
-                <th scope="row">{t(`ledger.${c.replace(/[A-Z]/g, (m) => `_${m.toLowerCase()}`)}`)}</th>
-                <td class={(today[c] ?? 0) < 0 ? "neg" : "pos"}>{signedMoney(today[c] ?? 0, locale)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Section>
-      <Section title={t("panel.finance.days")}>
-        {history.length === 0 && <p class="hint">{t("panel.finance.no_history")}</p>}
-        <div class="bars" role="list" aria-label={t("panel.finance.days")}>
-          {history.map((d) => (
-            <div
-              key={d.day}
-              role="listitem"
-              class={d.operatingCents < 0 ? "bar neg" : "bar pos"}
-              style={{ height: `${Math.max(2, (Math.abs(d.operatingCents) / scale) * 100)}%` }}
-              title={t("panel.finance.day_result", { day: d.day, amount: signedMoney(d.operatingCents, locale) })}
-            >
-              <span class="sr-only">{t("panel.finance.day_result", { day: d.day, amount: signedMoney(d.operatingCents, locale) })}</span>
-            </div>
-          ))}
-        </div>
-      </Section>
     </div>
   );
 }

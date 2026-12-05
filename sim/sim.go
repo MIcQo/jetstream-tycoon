@@ -12,6 +12,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/fuel"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/leases"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/loans"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/milestones"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/missions"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/modifiers"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/season"
@@ -37,5 +38,6 @@ func Systems() []engine.System {
 		status.System{},      // OK → warning → distress → liquidation → restructuring → bankrupt
 		events.System{},      // day start: settle due events, maybe fire new ones
 		missions.System{},    // board refresh at day start; goals checked at day end
+		milestones.System{},  // achievements checked at day end
 	}
 }
