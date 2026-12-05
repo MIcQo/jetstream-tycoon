@@ -77,6 +77,25 @@ async function priceShiftsForecast(page) {
   await page.waitForFunction((b) => document.querySelector('[data-testid="forecast"]')?.textContent !== b, before, { timeout: 10_000 });
 }
 
+/**
+ * Missions tab: the board fills at the first day boundary; accepting an offer
+ * moves it to the player's missions (M7.5).
+ */
+async function acceptMission(page) {
+  await page.getByRole("button", { name: "4×" }).click();
+  await page.locator("nav.tabbar").getByRole("button", { name: "Missions" }).click();
+  const board = page.getByTestId("missions-board");
+  const accept = board.getByRole("button", { name: /Accept/ }).first();
+  await accept.waitFor({ timeout: 60_000 });
+  await page.waitForFunction(() => {
+    const b = document.querySelector('[data-testid="missions-board"] button');
+    return b && !b.hasAttribute("disabled");
+  });
+  await accept.click();
+  await page.getByTestId("missions-active").locator("li").first().waitFor({ timeout: 10_000 });
+  await page.getByTestId("news").waitFor({ state: "attached" });
+}
+
 async function run(name, options, pick) {
   const ctx = await browser.newContext(options);
   const page = await ctx.newPage();
@@ -89,6 +108,8 @@ async function run(name, options, pick) {
     check(true, `${name}: the M3 loop is playable and the route earns ticket revenue`);
     await priceShiftsForecast(page);
     check(true, `${name}: a fare change shifts the route forecast`);
+    await acceptMission(page);
+    check(true, `${name}: a mission from the board can be accepted`);
   } catch (e) {
     check(false, `${name}: ${e.message.split("\n").slice(0, 12).join("\n")}`);
     await page.screenshot({ path: `e2e-${name}.png` }).catch(() => {});

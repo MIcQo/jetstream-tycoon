@@ -125,11 +125,15 @@ Each milestone has a goal, its scope (issues), exit criteria and the owning agen
 - **Exit**: a hub network beats point-to-point in a golden scenario. Checked by `sim.TestHubNetworkBeatsPointToPoint` (GB, seed 61: London–Aberdeen and London–Belfast, one plane each, the second bought used; tickets − fuel − fees over days 11–39 are about 7% higher with London as a hub than without) and the golden script `07_hub_network`.
 
 ### M7 — Events, investments, missions
-- Event scheduler (weights, cooldowns, conditions), prompts with expiry, delayed reveals.
-- 8 events + 3 investments.
-- Mission board + 5 templates.
-- News feed.
-- **Exit**: events and missions appear, resolve and are replayable.
+| # | Issue | Area | Agent | Size |
+|---|---|---|---|---|
+| 7.1 | Rules: `expr` conditions and formulas, effect and action specs (#106) | sim, content | sim | M |
+| 7.2 | Event scheduler, prompts with expiry, `resolveEvent`, delayed reveals, news feed (#107) | sim | sim | M |
+| 7.3 | 8 events + 3 investments (#108) | content | content | S |
+| 7.4 | Mission board, `acceptMission`, 5 templates with deterministic pickers (#109) | sim, content | sim | M |
+| 7.5 | UI: event prompts, Missions tab (board, active, awaiting results, news); exit golden (#110) | web, sim | frontend, qa | M |
+
+- **Exit**: events and missions appear, resolve and are replayable. Checked by the golden script `08_events_missions` (GB, seed 101: a fleet mission accepted and completed, an advertising campaign accepted and revealed 5 days later, saves and reloads with the decision open and with the outcome pending), `script.TestEventsAndMissions`, `TestSaveReloadChangesNothing`, and the e2e step that accepts a mission from the board.
 
 ### M8 — Finance and onboarding
 - Loans, credit score, overdraft, status state machine, liquidation.

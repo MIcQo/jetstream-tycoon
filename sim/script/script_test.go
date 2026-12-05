@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/script"
+	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
 var update = flag.Bool("update", false, "rewrite scripts/*.golden from the current build")
@@ -238,5 +239,29 @@ func TestOverextendedAirline(t *testing.T) {
 	}
 	if !interest {
 		t.Error("no overdraft interest was charged")
+	}
+}
+
+// M7 exit criterion: a game with a mission completed, an investment decided
+// and a delayed outcome revealed replays identically across save/reload.
+func TestEventsAndMissions(t *testing.T) {
+	s := scenario(t, "events_missions").Engine.State
+	got := map[string]bool{}
+	for _, n := range s.News {
+		if n.Airline == state.PlayerID {
+			got[n.Key+"/"+n.Params["mission"]+n.Params["event"]] = true
+		}
+	}
+	if !got["missions.news.completed/fleet_growth"] {
+		t.Errorf("fleet_growth not completed: %+v", s.News)
+	}
+	if !got["events.ad_campaign.outcome.hit/ad_campaign"] && !got["events.ad_campaign.outcome.flop/ad_campaign"] {
+		t.Errorf("ad campaign not revealed: %+v", s.News)
+	}
+	if _, ok := s.Pending["e8"]; ok {
+		t.Error("e8 still pending")
+	}
+	if _, ok := s.Missions["m4"]; ok {
+		t.Error("m4 still on the board")
 	}
 }

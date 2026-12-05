@@ -29,15 +29,6 @@ func setup(t *testing.T) (*engine.Engine, *bundle.Bundle) {
 	return engine.New(s, &b, missions.System{}), &b
 }
 
-func byTemplate(s *state.State, tpl string) *state.Mission {
-	for _, id := range state.SortedKeys(s.Missions) {
-		if s.Missions[id].TemplateID == tpl {
-			return s.Missions[id]
-		}
-	}
-	return nil
-}
-
 func TestBoardRefresh(t *testing.T) {
 	e, b := setup(t)
 	s := e.State

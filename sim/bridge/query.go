@@ -36,7 +36,14 @@ func (s *Session) Query(requestJSON string) (string, error) {
 	switch req.Type {
 	case "catalog":
 		c := &s.engine.Data.Content
-		return marshal(Catalog{Planes: c.Planes, AirportLevels: c.AirportLevels})
+		cat := Catalog{Planes: c.Planes, AirportLevels: c.AirportLevels, Events: make([]EventInfo, len(c.Events))}
+		for i, e := range c.Events {
+			cat.Events[i] = EventInfo{ID: e.ID, Kind: e.Kind}
+			for _, ch := range e.Choices {
+				cat.Events[i].Choices = append(cat.Events[i].Choices, ch.ID)
+			}
+		}
+		return marshal(cat)
 	case "quote":
 		return marshal(s.quote(req.Command))
 	case "routeForecast":
@@ -49,6 +56,15 @@ func (s *Session) Query(requestJSON string) (string, error) {
 type Catalog struct {
 	Planes        []content.PlaneModel   `json:"planes"`
 	AirportLevels []content.AirportLevel `json:"airportLevels"`
+	Events        []EventInfo            `json:"events"`
+}
+
+// EventInfo is what the UI needs to show an event prompt: its choices, in
+// order. Outcomes and their chances stay hidden.
+type EventInfo struct {
+	ID      string   `json:"id"`
+	Kind    string   `json:"kind"`
+	Choices []string `json:"choices"`
 }
 
 // Quote says whether the player could issue a command now and what it would do

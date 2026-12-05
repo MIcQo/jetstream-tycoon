@@ -107,6 +107,35 @@ export interface PlaneOffer {
   priceCents: number;
 }
 
+/** An event or investment waiting for a choice, or for its outcome (sim/state.PendingEvent). */
+export interface PendingEvent {
+  id: string;
+  eventId: string;
+  airline: string;
+  params?: Record<string, string>;
+  expiresTick: number;
+  chosen?: string;
+  revealTick?: number;
+}
+
+/** A mission on the board (offered) or accepted (active). */
+export interface Mission {
+  id: string;
+  templateId: string;
+  params: Record<string, string> | null;
+  deadlineTick: number;
+  expiresTick?: number;
+  status: "offered" | "active";
+}
+
+/** A news feed item: an i18n key with raw params. */
+export interface NewsItem {
+  tick: number;
+  airline?: string;
+  key: string;
+  params?: Record<string, string>;
+}
+
 function coll<T>(w: World | undefined, name: string): Record<string, T> {
   return (w?.collections[name] ?? {}) as unknown as Record<string, T>;
 }
@@ -117,6 +146,9 @@ export const airportStates = (w: World | undefined) => coll<AirportState>(w, "ai
 export const landingRights = (w: World | undefined) => coll<LandingRight>(w, "landingRights");
 export const planes = (w: World | undefined) => coll<Plane>(w, "planes");
 export const routes = (w: World | undefined) => coll<Route>(w, "routes");
+export const pending = (w: World | undefined) => coll<PendingEvent>(w, "pending");
+export const missions = (w: World | undefined) => coll<Mission>(w, "missions");
+export const news = (w: World | undefined): NewsItem[] => coll<{ items: NewsItem[] | null }>(w, "news").news?.items ?? [];
 export const worldMarket = (w: World | undefined) => coll<WorldMarket>(w, "world").world;
 
 export const PLAYER = "P";

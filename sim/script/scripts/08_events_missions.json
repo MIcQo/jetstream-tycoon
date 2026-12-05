@@ -1,0 +1,19 @@
+{
+  "name": "events_missions",
+  "game": { "seed": 101, "airlineName": "Event Air", "homeCountry": "GB", "difficulty": "normal" },
+  "days": 40,
+  "steps": [
+    { "atTick": 1, "command": { "type": "activateAirport", "airport": "EDI" } },
+    { "atTick": 2, "command": { "type": "openRoute", "from": "LHR", "to": "EDI" } },
+    { "atTick": 3, "command": { "type": "assignPlane", "plane": "pl1", "route": "rt2" } },
+    { "atTick": 30, "command": { "type": "acceptMission", "mission": "m4" } },
+    { "atTick": 31, "saveReload": true },
+    { "atTick": 32, "command": { "type": "buyPlane", "model": "skylark_50" } },
+    { "atTick": 33, "command": { "type": "buyUsedPlane", "offer": "u1-1" } },
+    { "atTick": 40, "command": { "type": "acceptMission", "mission": "m5" } },
+    { "atTick": 100, "saveReload": true },
+    { "atTick": 101, "command": { "type": "resolveEvent", "pending": "e8", "choice": "accept" } },
+    { "atTick": 150, "saveReload": true },
+    { "atTick": 600, "saveReload": true }
+  ]
+}

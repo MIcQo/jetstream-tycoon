@@ -19,7 +19,9 @@ export type Command =
   | { type: "designateHub"; airport: string }
   | { type: "removeHub"; airport: string }
   | { type: "overhaulPlane"; plane: string }
-  | { type: "buyUsedPlane"; offer: string };
+  | { type: "buyUsedPlane"; offer: string }
+  | { type: "resolveEvent"; pending: string; choice: string }
+  | { type: "acceptMission"; mission: string };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =
@@ -59,6 +61,14 @@ export interface AirportLevel {
 export interface Catalog {
   planes: PlaneModel[];
   airportLevels: AirportLevel[];
+  events?: EventInfo[];
+}
+
+/** An event's choices, in order (outcomes stay hidden). */
+export interface EventInfo {
+  id: string;
+  kind: string;
+  choices: string[];
 }
 
 export interface Quote {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 
-import { player } from "../game/entities";
+import { pending, player, PLAYER, sorted } from "../game/entities";
 import type { Selection } from "../game/selection";
 import { useStore } from "../game/store";
 import { MapView } from "../map/MapView";
@@ -9,16 +9,17 @@ import { Ui, useUi } from "./context";
 import { airportName, countryName, formatMoney } from "./format";
 import { AirportPanel } from "./panels/AirportPanel";
 import { CountryPanel } from "./panels/CountryPanel";
+import { EventPrompts, MissionsTab } from "./panels/Events";
 import { PlanePanel } from "./panels/PlanePanel";
 import { RoutePanel } from "./panels/RoutePanel";
 import { FinanceTab, FleetTab, RoutesTab } from "./panels/Tabs";
 
-type Tab = "map" | "fleet" | "routes" | "finance";
+type Tab = "map" | "fleet" | "routes" | "missions" | "finance";
 
 /** Phones: the panel is a bottom sheet covering this share of the map (styles.css). */
 const SHEET_SHARE = 0.58;
 const narrow = () => window.matchMedia("(max-width: 800px)").matches;
-const TABS: Tab[] = ["map", "fleet", "routes", "finance"];
+const TABS: Tab[] = ["map", "fleet", "routes", "missions", "finance"];
 const SPEEDS: Speed[] = [0, 1, 2, 4];
 
 /** The game: top bar, map, side panel (desktop) or bottom sheet (phone), tab bar. */
@@ -34,6 +35,7 @@ export function GameScreen() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const me = player(world);
   const hub = me?.hubs?.[0];
+  const decisions = sorted(pending(world)).filter((p) => p.airline === PLAYER && !p.chosen).length;
 
   // Start over the player's hub.
   const [focus, setFocus] = useState<{ iata: string; zoom: number } | undefined>();
@@ -65,6 +67,11 @@ export function GameScreen() {
               </button>
             ))}
           </div>
+          {decisions > 0 && (
+            <button type="button" class="decision" onClick={() => setSheetOpen(true)}>
+              {t("hud.decisions", { count: decisions })}
+            </button>
+          )}
           <button
             type="button"
             class="menu"
@@ -96,9 +103,11 @@ export function GameScreen() {
               {t(sheetOpen ? "panel.collapse" : "panel.expand")}
             </button>
             <div class="panel-scroll">
+              <EventPrompts />
               {tab === "map" && <SelectionPanel selection={selection} />}
               {tab === "fleet" && <FleetTab />}
               {tab === "routes" && <RoutesTab />}
+              {tab === "missions" && <MissionsTab />}
               {tab === "finance" && (
                 <>
                   <FinanceTab />
