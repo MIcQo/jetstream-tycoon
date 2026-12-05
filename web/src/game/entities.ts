@@ -167,6 +167,14 @@ export const missions = (w: World | undefined) => coll<Mission>(w, "missions");
 export const loans = (w: World | undefined) => coll<Loan>(w, "loans");
 /** Reached milestones: ID → the tick it was reached. */
 export const milestonesReached = (w: World | undefined) => coll<{ tick: number }>(w, "milestones");
+/** The player's tutorial progress (sim/state.Tutorial). */
+export interface TutorialState {
+  active?: boolean;
+  step: number;
+  skipped?: boolean;
+  doneTick?: number;
+}
+export const tutorialState = (w: World | undefined): TutorialState | undefined => coll<TutorialState>(w, "tutorial").tutorial;
 export const news = (w: World | undefined): NewsItem[] => coll<{ items: NewsItem[] | null }>(w, "news").news?.items ?? [];
 export const worldMarket = (w: World | undefined) => coll<WorldMarket>(w, "world").world;
 

@@ -81,6 +81,7 @@ var collections = []collection{
 	}),
 	single("world", func(s *state.State) worldView { return worldView{s.Fuel, s.UsedMarket} }),
 	single("news", func(s *state.State) newsView { return newsView{s.News} }),
+	single("tutorial", func(s *state.State) state.Tutorial { return s.Tutorial }),
 }
 
 // worldView holds the global markets (one entity with ID "world").

@@ -73,6 +73,7 @@ func NewGame(p NewGameParams, data *bundle.Bundle) (*engine.Engine, error) {
 		Hubs:               []string{hub},
 	}
 	s.Airlines[player.ID] = player
+	s.Tutorial = state.Tutorial{Active: true}
 	s.Countries[home.ISO2] = &state.Country{ISO2: home.ISO2, OwnerID: player.ID}
 	// The home hub is open from the start; its level stays the real-world base level.
 	hubAirport, _ := w.Airport(hub)

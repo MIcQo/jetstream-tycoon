@@ -39,7 +39,7 @@ func (s *Session) Query(requestJSON string) (string, error) {
 	switch req.Type {
 	case "catalog":
 		c := &s.engine.Data.Content
-		cat := Catalog{Planes: c.Planes, AirportLevels: c.AirportLevels, Events: make([]EventInfo, len(c.Events))}
+		cat := Catalog{Planes: c.Planes, AirportLevels: c.AirportLevels, Events: make([]EventInfo, len(c.Events)), Tutorial: c.Tutorial}
 		for i, e := range c.Events {
 			cat.Events[i] = EventInfo{ID: e.ID, Kind: e.Kind}
 			for _, ch := range e.Choices {
@@ -66,6 +66,7 @@ type Catalog struct {
 	AirportLevels []content.AirportLevel `json:"airportLevels"`
 	Events        []EventInfo            `json:"events"`
 	Milestones    []string               `json:"milestones"` // IDs, in content order
+	Tutorial      []content.TutorialStep `json:"tutorial"`
 }
 
 // EventInfo is what the UI needs to show an event prompt: its choices, in

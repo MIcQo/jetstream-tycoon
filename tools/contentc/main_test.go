@@ -52,7 +52,7 @@ func TestSouthernSeasonsMirrorNorthern(t *testing.T) {
 func copyContent(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
-	for _, f := range []string{"planes.yaml", "airport_levels.yaml", "balance.yaml", "seasons.yaml", "holidays.yaml", "milestones.yaml", "i18n/en.json", "world/countries.json"} {
+	for _, f := range []string{"planes.yaml", "airport_levels.yaml", "balance.yaml", "seasons.yaml", "holidays.yaml", "milestones.yaml", "tutorial.yaml", "i18n/en.json", "world/countries.json"} {
 		data, err := os.ReadFile(filepath.Join("../../content", f))
 		if err != nil {
 			t.Fatal(err)

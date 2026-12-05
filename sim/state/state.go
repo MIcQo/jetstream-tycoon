@@ -60,7 +60,30 @@ type State struct {
 	News           []News            `json:"news,omitempty"`      // newest last, at most events.newsKept
 	BoardTick      int64             `json:"boardTick,omitempty"` // when the mission board next refreshes
 	Milestones     map[string]int64  `json:"milestones"`          // milestone ID → tick achieved
+	Tutorial       Tutorial          `json:"tutorial"`            // the player's tutorial (M8.4)
 	ConfigSnapshot map[string]string `json:"configSnapshot"`      // simulation-affecting remote config (ADR-0006)
+}
+
+// Tutorial is the player's progress through content/tutorial.yaml. A new game
+// starts it active at step 0; saves from before M8.4 decode it inactive.
+type Tutorial struct {
+	Active  bool  `json:"active,omitempty"`
+	Step    int   `json:"step"`               // index of the current step
+	Skipped bool  `json:"skipped,omitempty"`  // ended by skipping rather than finishing
+	DoneAt  int64 `json:"doneTick,omitempty"` // tick it ended (finished or skipped)
+}
+
+// Next moves to the following of steps steps, finishing after the last.
+func (t *Tutorial) Next(steps int, tick int64) {
+	t.Step++
+	if t.Step >= steps {
+		t.Finish(false, tick)
+	}
+}
+
+// Finish ends the tutorial, finished or skipped.
+func (t *Tutorial) Finish(skipped bool, tick int64) {
+	t.Active, t.Skipped, t.DoneAt = false, skipped, tick
 }
 
 // Airline controllers.

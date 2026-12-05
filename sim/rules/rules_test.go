@@ -27,7 +27,11 @@ func world(t *testing.T) (*state.State, *bundle.Bundle) {
 	s.Airports["EDI"] = &state.Airport{IATA: "EDI", Level: 3, Active: true}
 	s.LandingRights["P:CDG"] = &state.LandingRight{AirlineID: "P", IATA: "CDG", ExpiresTick: 1e9}
 	s.Routes["rt1"] = &state.Route{ID: "rt1", AirlineID: "P", From: "LHR", To: "EDI", Today: state.RouteDay{Pax: 80, Seats: 100}}
-	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: "P", ModelID: "skylark_50", Level: 1, Condition: 0.5, DepFactor: 1}
+	s.Planes["pl1"] = &state.Plane{ID: "pl1", AirlineID: "P", ModelID: "skylark_50", Level: 1, Condition: 0.5, DepFactor: 1, RouteID: "rt1"}
+	s.Planes["pl2"] = &state.Plane{ID: "pl2", AirlineID: "A1", ModelID: "skylark_50", Level: 1, Condition: 0.5, DepFactor: 1, RouteID: "rtx"}
+	s.Missions["m1"] = &state.Mission{ID: "m1", Status: state.MissionActive}
+	s.Missions["m2"] = &state.Mission{ID: "m2", Status: state.MissionOffered}
+	s.LandingRights["P:FRA"] = &state.LandingRight{AirlineID: "P", IATA: "FRA", ExpiresTick: 1}
 	return s, &b
 }
 
@@ -46,6 +50,7 @@ func TestEnvAndExpressions(t *testing.T) {
 		"routePax('LHR', 'EDI') == 80 && routeLoad('EDI', 'LHR') == 0.8 && routeLoad('LHR', 'CDG') == 0.0",
 		"max(1, 2) == 2 && round(2.6) == 3.0 && abs(-1) == 1",
 		"airline.regions == 1 && rank() == 1",
+		"airline.assigned == 1 && airline.landingRights == 1 && airline.missions == 1 && airline.profitYesterday == -1000",
 	}
 	formulas := []string{"airline.revenue30d * 0.1", "max(200000, airline.cash / 100)"}
 	progs, err := rules.NewPrograms(conds, formulas)

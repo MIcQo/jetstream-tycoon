@@ -16,6 +16,7 @@ type Content struct {
 	Events        []Event           `json:"events"`
 	Missions      []MissionTemplate `json:"missions"`
 	Milestones    []Milestone       `json:"milestones"`
+	Tutorial      []TutorialStep    `json:"tutorial"`
 }
 
 // Expressions lists every condition and formula in the content, for
@@ -50,6 +51,11 @@ func (c *Content) Expressions() (bools, numbers []string) {
 		bools = append(bools, m.Condition)
 		for _, a := range m.Reward {
 			numbers = append(numbers, a.Formula)
+		}
+	}
+	for _, st := range c.Tutorial {
+		if st.CompleteWhen != "" {
+			bools = append(bools, st.CompleteWhen)
 		}
 	}
 	return bools, numbers

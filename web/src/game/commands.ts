@@ -24,7 +24,8 @@ export type Command =
   | { type: "acceptMission"; mission: string }
   | { type: "takeLoan"; amountCents: number; weeks: number }
   | { type: "repayLoan"; loan: string; amountCents?: number }
-  | { type: "answerRestructuring"; accept: boolean };
+  | { type: "answerRestructuring"; accept: boolean }
+  | { type: "tutorial"; action: "next" | "skip" | "restart" };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =
@@ -80,6 +81,14 @@ export interface Catalog {
   events?: EventInfo[];
   /** Milestone IDs in content order. */
   milestones?: string[];
+  tutorial?: TutorialStep[];
+}
+
+/** A tutorial step (content/tutorial.yaml); without completeWhen it waits for Next. */
+export interface TutorialStep {
+  id: string;
+  highlight?: string;
+  completeWhen?: string;
 }
 
 /** An event's choices, in order (outcomes stay hidden). */

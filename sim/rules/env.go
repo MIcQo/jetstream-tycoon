@@ -41,7 +41,11 @@ type Airline struct {
 	Debt       int     `expr:"debt"` // loan balances + overdraft
 	Credit     int     `expr:"creditScore"`
 	Loans      int     `expr:"loans"`
-	Regions    int     `expr:"regions"` // world regions (continents) its routes touch
+	Regions    int     `expr:"regions"`         // world regions (continents) its routes touch
+	Assigned   int     `expr:"assigned"`        // planes on a route
+	Rights     int     `expr:"landingRights"`   // landing rights it leases now
+	Missions   int     `expr:"missions"`        // accepted missions (the player's board)
+	ProfitDay  int     `expr:"profitYesterday"` // operating result of the last closed day
 }
 
 // NewEnv builds the view of an airline. params may be nil.
@@ -138,8 +142,18 @@ func facts(s *state.State, c *content.Content, w *content.World, a *state.Airlin
 	}
 	f.Regions = len(regions)
 	for _, id := range state.SortedKeys(s.Planes) {
-		if s.Planes[id].AirlineID == a.ID {
+		if p := s.Planes[id]; p.AirlineID == a.ID {
 			f.Planes++
+			if p.RouteID != "" {
+				f.Assigned++
+			}
+		}
+	}
+	if a.ID == state.PlayerID {
+		for _, id := range state.SortedKeys(s.Missions) {
+			if s.Missions[id].Status == state.MissionActive {
+				f.Missions++
+			}
 		}
 	}
 	for _, iso := range state.SortedKeys(s.Countries) {
@@ -156,9 +170,13 @@ func facts(s *state.State, c *content.Content, w *content.World, a *state.Airlin
 	for _, k := range state.SortedKeys(s.LandingRights) {
 		if lr := s.LandingRights[k]; lr.AirlineID == a.ID && lr.ExpiresTick > s.Tick {
 			f.Airports++
+			f.Rights++
 		}
 	}
 	n := len(a.History)
+	if n > 0 {
+		f.ProfitDay = int(a.History[n-1].OperatingCents)
+	}
 	for _, d := range a.History[max(0, n-30):] {
 		f.Revenue30d += int(d.Flows[state.CatTickets])
 		f.Profit30d += int(d.OperatingCents)

@@ -737,3 +737,59 @@ input[type="range"] {
 .milestones small {
   display: block;
 }
+
+.tutorial {
+  position: fixed;
+  left: 16px;
+  bottom: calc(var(--tabbar-h) + 16px);
+  z-index: 20;
+  width: min(360px, calc(100vw - 32px));
+  background: var(--panel);
+  border: 2px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 25%);
+}
+
+.tutorial h2 {
+  margin: 2px 0 4px;
+  font-size: 1.05em;
+}
+
+.tutorial p {
+  margin: 0 0 8px;
+}
+
+.tutorial-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-target {
+  outline: 3px solid var(--accent) !important;
+  outline-offset: -3px;
+  animation: tutorial-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes tutorial-pulse {
+  50% {
+    outline-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial-target {
+    animation: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .tutorial {
+    left: 50%;
+    transform: translateX(-50%);
+    top: 56px;
+    bottom: auto;
+  }
+}

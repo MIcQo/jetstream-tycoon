@@ -14,6 +14,7 @@ import { PlanePanel } from "./panels/PlanePanel";
 import { RoutePanel } from "./panels/RoutePanel";
 import { FinanceTab } from "./panels/Finance";
 import { FleetTab, RoutesTab } from "./panels/Tabs";
+import { TutorialCard } from "./Tutorial";
 
 type Tab = "map" | "fleet" | "routes" | "missions" | "finance";
 
@@ -60,7 +61,7 @@ export function GameScreen() {
           <strong class="airline">{me?.name}</strong>
           <span>{t("hud.day.current", { day: view.day })}</span>
           <span class={view.cashCents < 0 ? "neg" : undefined}>{formatMoney(view.cashCents, locale)}</span>
-          <div class="speeds" role="group" aria-label={t("hud.speed.label")}>
+          <div class="speeds" role="group" aria-label={t("hud.speed.label")} data-tutorial="speed">
             {SPEEDS.map((s) => (
               <button key={s} type="button" aria-pressed={view.speed === s} onClick={() => game.setSpeed(s)}>
                 {s === 0 ? "❚❚" : `${s}×`}
@@ -85,7 +86,7 @@ export function GameScreen() {
           </button>
         </header>
         <div class="body">
-          <div class="map-area">
+          <div class="map-area" data-tutorial="map">
             <MapView
               t={t}
               data={data}
@@ -99,7 +100,7 @@ export function GameScreen() {
               bottomInset={sheetOpen && narrow() ? SHEET_SHARE : 0}
             />
           </div>
-          <aside class="panel" aria-label={t(`tab.${tab}`)}>
+          <aside class="panel" aria-label={t(`tab.${tab}`)} data-tutorial="panel">
             <button type="button" class="sheet-handle" onClick={() => setSheetOpen((o) => !o)} aria-expanded={sheetOpen}>
               {t(sheetOpen ? "panel.collapse" : "panel.expand")}
             </button>
@@ -113,6 +114,9 @@ export function GameScreen() {
                 <>
                   <FinanceTab />
                   <div class="panel-body game-menu">
+                    <button type="button" onClick={() => void game.command({ type: "tutorial", action: "restart" })}>
+                      {t("tutorial.replay")}
+                    </button>
                     <button
                       type="button"
                       onClick={() => {
@@ -133,6 +137,7 @@ export function GameScreen() {
             <button
               key={x}
               type="button"
+              data-tutorial={`tab-${x}`}
               aria-current={tab === x ? "page" : undefined}
               onClick={() => {
                 setTab(x);
@@ -143,6 +148,7 @@ export function GameScreen() {
             </button>
           ))}
         </nav>
+        <TutorialCard onHighlight={(id) => id === "panel" && setSheetOpen(true)} />
         {errorKey && (
           <div class="toast" role="alert">
             <span>{t(errorKey)}</span>

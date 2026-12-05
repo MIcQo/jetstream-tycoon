@@ -49,6 +49,7 @@ func Validate(c Content, refs Refs) error {
 	v.events(c.Events)
 	v.missions(c.Missions)
 	v.milestones(c.Milestones)
+	v.tutorial(c.Tutorial)
 	return errors.Join(v.errs...)
 }
 
@@ -535,6 +536,24 @@ func (v *checker) milestones(ms []Milestone) {
 			if a.Action != "cash" && a.Action != "reputation" {
 				v.fail("%s: action %q (milestones: cash or reputation)", path, a.Action)
 			}
+		}
+	}
+}
+
+var highlightRe = regexp.MustCompile(`^[a-z][a-z0-9-]*$`)
+
+func (v *checker) tutorial(steps []TutorialStep) {
+	seen := map[string]bool{}
+	for i, st := range steps {
+		path := fmt.Sprintf("tutorial[%d] %s", i, st.ID)
+		if !idRe.MatchString(st.ID) || seen[st.ID] {
+			v.fail("%s: id must be unique snake_case", path)
+		}
+		seen[st.ID] = true
+		v.key(path, "tutorial."+st.ID+".title")
+		v.key(path, "tutorial."+st.ID+".body")
+		if st.Highlight != "" && !highlightRe.MatchString(st.Highlight) {
+			v.fail("%s: highlight %q must be kebab-case", path, st.Highlight)
 		}
 	}
 }

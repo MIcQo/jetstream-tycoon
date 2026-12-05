@@ -146,6 +146,7 @@ func Load(dir string) (content.Content, content.Refs, error) {
 		{"seasons.yaml", &c.Seasons},
 		{"holidays.yaml", &c.Holidays},
 		{"milestones.yaml", &c.Milestones},
+		{"tutorial.yaml", &c.Tutorial},
 	}
 	for _, f := range files {
 		if err := readYAML(filepath.Join(dir, f.name), f.into); err != nil {

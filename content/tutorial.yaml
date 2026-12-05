@@ -1,0 +1,30 @@
+# The tutorial (VISION: tutorial, first 10 minutes). Steps run in order.
+# completeWhen: an expression over the player airline (sim/rules); the step ends
+# by itself the first tick it holds. Without it, the player presses Next.
+# highlight: the UI element to point at (its data-tutorial attribute).
+# Texts: tutorial.<id>.title / .body in content/i18n.
+- id: welcome
+  highlight: map
+- id: open_airport
+  highlight: map
+  completeWhen: "airline.airports >= 2"
+- id: open_route
+  highlight: panel
+  completeWhen: "airline.routes >= 1"
+- id: assign_plane
+  highlight: panel
+  completeWhen: "airline.assigned >= 1"
+- id: set_price
+  highlight: panel
+- id: speed_up
+  highlight: speed
+  completeWhen: "airline.paxToday > 0"
+- id: first_profit
+  highlight: tab-finance
+  completeWhen: "airline.profitYesterday > 0"
+- id: landing_rights   # explained only: a lease costs most of the starting cash
+  highlight: map
+- id: first_mission
+  highlight: tab-missions
+  completeWhen: "airline.missions >= 1"
+- id: done

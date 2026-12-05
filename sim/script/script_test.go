@@ -290,3 +290,13 @@ func TestEventsAndMissions(t *testing.T) {
 		t.Error("m4 still on the board")
 	}
 }
+
+// The tutorial golden plays every step in order: manual steps by "next",
+// the others by doing what they ask (M8.4).
+func TestTutorialScript(t *testing.T) {
+	st := scenario(t, "tutorial").Engine.State
+	tu := st.Tutorial
+	if tu.Active || tu.Skipped || tu.DoneAt != 100 {
+		t.Errorf("tutorial %+v, want finished at tick 100", tu)
+	}
+}

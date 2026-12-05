@@ -33,8 +33,9 @@ func withRules() (content.Content, content.Refs) {
 		Penalty: []content.ActionSpec{{Action: "reputation", Formula: "-1"}},
 	}}
 	c.Milestones = []content.Milestone{{ID: "first", Condition: "airline.routes >= 1", Reward: []content.ActionSpec{{Action: "cash", Formula: "5"}}}}
+	c.Tutorial = []content.TutorialStep{{ID: "hello", Highlight: "tab-finance"}, {ID: "route", CompleteWhen: "airline.routes >= 1"}}
 	r := refs()
-	for _, k := range []string{"milestones.first.title", "milestones.first.body", "events.strike.title", "events.strike.body", "events.strike.choice.pay", "events.strike.choice.wait", "m.ok",
+	for _, k := range []string{"tutorial.hello.title", "tutorial.hello.body", "tutorial.route.title", "tutorial.route.body", "milestones.first.title", "milestones.first.body", "events.strike.title", "events.strike.body", "events.strike.choice.pay", "events.strike.choice.wait", "m.ok",
 		"missions.connect.title", "missions.connect.body"} {
 		r.I18nKeys[k] = true
 	}
@@ -145,6 +146,17 @@ func TestMilestonesValidate(t *testing.T) {
 	check(t, "action", `action "condition"`, ms(func(m *content.Milestone) { m.Reward[0].Action = "condition" }))
 }
 
+func TestTutorialValidate(t *testing.T) {
+	st := func(f func(s *content.TutorialStep)) func(*content.Content) {
+		return func(c *content.Content) { f(&c.Tutorial[0]) }
+	}
+	check(t, "bad id", "id must be unique", st(func(s *content.TutorialStep) { s.ID = "Bad" }))
+	check(t, "duplicate", "id must be unique", func(c *content.Content) { c.Tutorial[1].ID = "hello" })
+	check(t, "text", "tutorial.zzz.title", st(func(s *content.TutorialStep) { s.ID = "zzz" }))
+	check(t, "highlight", "must be kebab-case", st(func(s *content.TutorialStep) { s.Highlight = "Tab_x" }))
+	check(t, "no highlight", "", st(func(s *content.TutorialStep) { s.Highlight = "" }))
+}
+
 func TestRuleBalance(t *testing.T) {
 	check(t, "chance", "balance.events.dailyChance", func(c *content.Content) { c.Balance.Events.DailyChance = 1.1 })
 	check(t, "pending", "balance.events.maxPending", func(c *content.Content) { c.Balance.Events.MaxPending = 0 })
@@ -163,7 +175,7 @@ func TestLookupsAndExpressions(t *testing.T) {
 	c.Events[0].Choices[0].Cost = "airline.cash / 10"
 	c.Missions[0].Requires = []string{"airline.planes > 0"}
 	bools, nums := c.Expressions()
-	wantB := []string{"airline.routes > 0", "airline.planes > 0", "hasRoute(params.from, params.to)", "airline.routes >= 1"}
+	wantB := []string{"airline.routes > 0", "airline.planes > 0", "hasRoute(params.from, params.to)", "airline.routes >= 1", "airline.routes >= 1"}
 	wantN := []string{"airline.cash / 10", "-1", "1", "100", "-1", "5"}
 	if strings.Join(bools, "|") != strings.Join(wantB, "|") || strings.Join(nums, "|") != strings.Join(wantN, "|") {
 		t.Errorf("expressions %q %q", bools, nums)

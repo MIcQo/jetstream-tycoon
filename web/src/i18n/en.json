@@ -255,5 +255,14 @@
   "panel.finance.offer": "{rate} a year · {instalment} a week · you can borrow up to {max}",
   "panel.finance.borrow": "Borrow",
   "panel.milestones.title": "Milestones ({done}/{total})",
-  "panel.milestones.reached_on": "day {day}"
+  "panel.milestones.reached_on": "day {day}",
+  "errors.cmd.tutorial_action": "Unknown tutorial action.",
+  "errors.cmd.no_tutorial": "The tutorial isn't running.",
+  "errors.cmd.tutorial_step": "Finish this step first.",
+  "tutorial.progress": "Tutorial · step {step} of {total}",
+  "tutorial.next": "Next",
+  "tutorial.finish": "Finish",
+  "tutorial.skip": "Skip tutorial",
+  "tutorial.waiting": "Do this to continue.",
+  "tutorial.replay": "Replay tutorial"
 }
