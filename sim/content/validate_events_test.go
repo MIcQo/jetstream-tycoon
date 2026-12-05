@@ -54,7 +54,9 @@ func check(t *testing.T, name, want string, change func(*content.Content)) {
 }
 
 func TestEventsValidate(t *testing.T) {
-	ev := func(f func(e *content.Event)) func(*content.Content) { return func(c *content.Content) { f(&c.Events[0]) } }
+	ev := func(f func(e *content.Event)) func(*content.Content) {
+		return func(c *content.Content) { f(&c.Events[0]) }
+	}
 	check(t, "valid", "", func(*content.Content) {})
 	check(t, "bad id", "id must be unique", ev(func(e *content.Event) { e.ID = "Bad" }))
 	check(t, "duplicate id", "id must be unique", func(c *content.Content) { c.Events = append(c.Events, c.Events[0]) })
