@@ -208,6 +208,8 @@
   "errors.cmd.not_hub": "That airport is not your hub.",
   "errors.cmd.no_event": "That event is no longer open.",
   "errors.cmd.no_choice": "That is not one of the choices.",
+  "errors.cmd.no_mission": "That mission is no longer on the board.",
+  "errors.cmd.mission_limit": "You already have the most missions you can take on.",
   "errors.cmd.last_hub": "You need at least one hub.",
   "errors.cmd.overhaul_not_needed": "The plane is already in perfect condition.",
   "errors.cmd.unknown_offer": "That plane is no longer for sale.",

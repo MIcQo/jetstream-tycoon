@@ -33,7 +33,10 @@ func DecodeInto(data []byte, v any) error {
 	return dec.Decode(v)
 }
 
-var idRe = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+var (
+	idRe    = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+	paramRe = regexp.MustCompile(`^[a-z][a-zA-Z0-9]*$`)
+)
 
 // Validate checks every rule and returns all problems found (nil when valid).
 func Validate(c Content, refs Refs) error {
@@ -44,6 +47,7 @@ func Validate(c Content, refs Refs) error {
 	v.seasons(c.Seasons)
 	v.holidays(c.Holidays)
 	v.events(c.Events)
+	v.missions(c.Missions)
 	return errors.Join(v.errs...)
 }
 
@@ -269,6 +273,11 @@ func (v *checker) balance(b Balance) {
 	v.num("balance.events.dailyChance", ev.DailyChance, 0, 1)
 	v.integer("balance.events.maxPending", int64(ev.MaxPending), 1, 20)
 	v.integer("balance.events.newsKept", int64(ev.NewsKept), 1, 500)
+
+	mi := b.Missions
+	v.integer("balance.missions.slots", int64(mi.Slots), 1, 10)
+	v.integer("balance.missions.refreshDays", int64(mi.RefreshDays), 1, 365)
+	v.integer("balance.missions.maxActive", int64(mi.MaxActive), 1, 10)
 }
 
 // creditTiers must cover scores 0..1000: descending MinScore ending at 0, with
@@ -441,6 +450,59 @@ func (v *checker) events(events []Event) {
 		}
 		if defaults > 1 {
 			v.fail("%s: at most one default choice", path)
+		}
+	}
+}
+
+func (v *checker) missions(ms []MissionTemplate) {
+	seen := map[string]bool{}
+	for i, m := range ms {
+		path := fmt.Sprintf("missions[%d] %s", i, m.ID)
+		if !idRe.MatchString(m.ID) || seen[m.ID] {
+			v.fail("%s: id must be unique snake_case", path)
+		}
+		seen[m.ID] = true
+		v.num(path+".weight", m.Weight, 0.001, 1000)
+		v.integer(path+".deadlineDays", int64(m.DeadlineDays), 1, 3650)
+		v.key(path, "missions."+m.ID+".title")
+		v.key(path, "missions."+m.ID+".body")
+		if m.Goal == "" {
+			v.fail("%s: needs a goal", path)
+		}
+		if len(m.Reward) == 0 {
+			v.fail("%s: needs a reward", path)
+		}
+		names := map[string]bool{}
+		for j, p := range m.Params {
+			pp := fmt.Sprintf("%s.params[%d] %s", path, j, p.Name)
+			if !paramRe.MatchString(p.Name) || names[p.Name] {
+				v.fail("%s: name must be unique camelCase", pp)
+			}
+			switch p.Pick {
+			case PickNetworkAirport, PickRoute:
+			case PickAirportNear:
+				if !names[p.Of] {
+					v.fail("%s: of must name an earlier param", pp)
+				}
+				v.integer(pp+".maxKm", int64(p.MaxKm), int64(p.MinKm)+1, 20000)
+			case PickCountryNear:
+				v.integer(pp+".maxKm", int64(p.MaxKm), 1, 20000)
+			case PickFormula:
+				if p.Formula == "" {
+					v.fail("%s: needs a formula", pp)
+				}
+			default:
+				v.fail("%s: pick %q", pp, p.Pick)
+			}
+			names[p.Name] = true
+			if p.Pick == PickRoute {
+				names["from"], names["to"] = true, true
+			}
+		}
+		for _, a := range append(append([]ActionSpec{}, m.Reward...), m.Penalty...) {
+			if a.Action != "cash" && a.Action != "reputation" {
+				v.fail("%s: action %q (missions: cash or reputation)", path, a.Action)
+			}
 		}
 	}
 }

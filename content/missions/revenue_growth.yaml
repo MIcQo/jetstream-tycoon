@@ -1,0 +1,12 @@
+id: revenue_growth
+weight: 2
+requires: ["airline.revenue30d >= 10000000"]
+params:
+  - {name: target, pick: formula, formula: "airline.revenue30d * 1.25"}
+goal: "airline.revenue30d >= nums.target"
+deadlineDays: 45
+reward:
+  - {action: cash, formula: "nums.target * 0.05"}
+  - {action: reputation, formula: "2"}
+penalty:
+  - {action: reputation, formula: "-1"}

@@ -8,12 +8,13 @@ package content
 
 // Content is the complete, validated game content.
 type Content struct {
-	Planes        []PlaneModel   `json:"planes"`
-	AirportLevels []AirportLevel `json:"airportLevels"`
-	Balance       Balance        `json:"balance"`
-	Seasons       []Season       `json:"seasons"`
-	Holidays      []Holiday      `json:"holidays"`
-	Events        []Event        `json:"events"`
+	Planes        []PlaneModel      `json:"planes"`
+	AirportLevels []AirportLevel    `json:"airportLevels"`
+	Balance       Balance           `json:"balance"`
+	Seasons       []Season          `json:"seasons"`
+	Holidays      []Holiday         `json:"holidays"`
+	Events        []Event           `json:"events"`
+	Missions      []MissionTemplate `json:"missions"`
 }
 
 // Expressions lists every condition and formula in the content, for
@@ -30,6 +31,18 @@ func (c *Content) Expressions() (bools, numbers []string) {
 					numbers = append(numbers, a.Formula)
 				}
 			}
+		}
+	}
+	for _, m := range c.Missions {
+		bools = append(bools, m.Requires...)
+		bools = append(bools, m.Goal)
+		for _, p := range m.Params {
+			if p.Formula != "" {
+				numbers = append(numbers, p.Formula)
+			}
+		}
+		for _, a := range append(append([]ActionSpec{}, m.Reward...), m.Penalty...) {
+			numbers = append(numbers, a.Formula)
 		}
 	}
 	return bools, numbers

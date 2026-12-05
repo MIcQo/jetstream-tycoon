@@ -61,6 +61,8 @@
   "errors.cmd.not_hub": "That airport is not your hub.",
   "errors.cmd.no_event": "That event is no longer open.",
   "errors.cmd.no_choice": "That is not one of the choices.",
+  "errors.cmd.no_mission": "That mission is no longer on the board.",
+  "errors.cmd.mission_limit": "You already have the most missions you can take on.",
   "errors.cmd.last_hub": "You need at least one hub.",
   "errors.cmd.overhaul_not_needed": "The plane is already in perfect condition.",
   "errors.cmd.unknown_offer": "That plane is no longer for sale.",
@@ -120,5 +122,17 @@
   "events.codeshare_partnership.choice.accept": "Sign the deal",
   "events.codeshare_partnership.choice.decline": "Decline",
   "events.codeshare_partnership.outcome.success": "The partnership brings 10% more revenue on {from}–{to} for 60 days.",
-  "events.codeshare_partnership.outcome.fizzle": "The partnership sold few seats, but raised your profile."
+  "events.codeshare_partnership.outcome.fizzle": "The partnership sold few seats, but raised your profile.",
+  "missions.connect_city.title": "Connect {to}",
+  "missions.connect_city.body": "Travellers in {to} want a link to {from}. Open a route between them.",
+  "missions.fill_route.title": "Fill the planes",
+  "missions.fill_route.body": "Reach a {loadPct}% load factor on {from}–{to} in a single day.",
+  "missions.revenue_growth.title": "Grow ticket sales",
+  "missions.revenue_growth.body": "Raise your 30-day ticket revenue by 25%.",
+  "missions.expand_country.title": "Expand into {country}",
+  "missions.expand_country.body": "Buy {country} to open its airports to your airline.",
+  "missions.fleet_growth.title": "Grow the fleet",
+  "missions.fleet_growth.body": "Own {planes} planes.",
+  "missions.news.completed": "Mission complete! The reward has been paid.",
+  "missions.news.failed": "Mission failed: the deadline passed."
 }

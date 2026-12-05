@@ -48,8 +48,8 @@ func run(cmd, dir, out string) error {
 	if _, err := rules.Validate(&c); err != nil {
 		return err
 	}
-	fmt.Printf("contentc check: %d planes, %d airport levels, %d seasons, %d holidays, %d events OK\n",
-		len(c.Planes), len(c.AirportLevels), len(c.Seasons), len(c.Holidays), len(c.Events))
+	fmt.Printf("contentc check: %d planes, %d airport levels, %d seasons, %d holidays, %d events, %d missions OK\n",
+		len(c.Planes), len(c.AirportLevels), len(c.Seasons), len(c.Holidays), len(c.Events), len(c.Missions))
 	if cmd == "check" {
 		return nil
 	}
@@ -151,21 +151,32 @@ func Load(dir string) (content.Content, content.Refs, error) {
 			return content.Content{}, content.Refs{}, err
 		}
 	}
-	// One file per event, in file-name order.
-	paths, err := filepath.Glob(filepath.Join(dir, "events", "*.yaml"))
-	if err != nil {
+	// One file per event and per mission template, in file-name order.
+	if err := readDir(filepath.Join(dir, "events"), &c.Events); err != nil {
 		return content.Content{}, content.Refs{}, err
 	}
-	slices.Sort(paths)
-	for _, p := range paths {
-		var e content.Event
-		if err := readYAML(p, &e); err != nil {
-			return content.Content{}, content.Refs{}, err
-		}
-		c.Events = append(c.Events, e)
+	if err := readDir(filepath.Join(dir, "missions"), &c.Missions); err != nil {
+		return content.Content{}, content.Refs{}, err
 	}
 	refs, err := loadRefs(dir)
 	return c, refs, err
+}
+
+// readDir appends one item per *.yaml file of dir, in file-name order.
+func readDir[T any](dir string, into *[]T) error {
+	paths, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	if err != nil {
+		return err
+	}
+	slices.Sort(paths)
+	for _, p := range paths {
+		var x T
+		if err := readYAML(p, &x); err != nil {
+			return err
+		}
+		*into = append(*into, x)
+	}
+	return nil
 }
 
 // readYAML decodes strictly: unknown or duplicate fields are errors.

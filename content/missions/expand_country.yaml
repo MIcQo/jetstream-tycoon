@@ -1,0 +1,10 @@
+id: expand_country
+weight: 2
+requires: ["airline.cash >= 100000000", "airline.routes >= 1"]
+params:
+  - {name: country, pick: country_near, maxKm: 1500}
+goal: "ownsCountry(params.country)"
+deadlineDays: 60
+reward:
+  - {action: cash, formula: "50000000"}   # $500k
+  - {action: reputation, formula: "3"}

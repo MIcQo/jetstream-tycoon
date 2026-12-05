@@ -1,0 +1,10 @@
+id: fleet_growth
+weight: 3
+requires: ["airline.planes >= 1"]
+params:
+  - {name: planes, pick: formula, formula: "airline.planes + 2"}
+goal: "airline.planes >= nums.planes"
+deadlineDays: 40
+reward:
+  - {action: cash, formula: "30000000"}   # $300k
+  - {action: reputation, formula: "1"}

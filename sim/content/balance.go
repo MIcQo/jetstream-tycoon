@@ -18,6 +18,14 @@ type Balance struct {
 	Hubs        HubBalance         `json:"hubs"`
 	UsedMarket  UsedMarketBalance  `json:"usedMarket"`
 	Events      EventBalance       `json:"events"`
+	Missions    MissionBalance     `json:"missions"`
+}
+
+// MissionBalance: the mission board (VISION: missions and contracts).
+type MissionBalance struct {
+	Slots       int `json:"slots"`       // missions offered at each refresh
+	RefreshDays int `json:"refreshDays"` // unaccepted offers are replaced this often
+	MaxActive   int `json:"maxActive"`   // accepted missions at once
 }
 
 // EventBalance: how often random events fire (VISION: random events).

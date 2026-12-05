@@ -1,0 +1,13 @@
+id: connect_city
+weight: 4
+requires: ["airline.routes >= 1"]
+params:
+  - {name: from, pick: network_airport}
+  - {name: to, pick: airport_near, of: from, minKm: 300, maxKm: 2500}
+goal: "hasRoute(params.from, params.to)"
+deadlineDays: 30
+reward:
+  - {action: cash, formula: "max(20000000, distanceKm(params.from, params.to) * 20000)"}   # $200/km, at least $200k
+  - {action: reputation, formula: "2"}
+penalty:
+  - {action: reputation, formula: "-2"}

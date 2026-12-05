@@ -57,9 +57,10 @@ type State struct {
 
 	Fuel           Fuel              `json:"fuel"`
 	UsedMarket     UsedMarket        `json:"usedMarket"`
-	News           []News            `json:"news,omitempty"` // newest last, at most events.newsKept
-	Milestones     map[string]int64  `json:"milestones"`     // milestone ID → tick achieved
-	ConfigSnapshot map[string]string `json:"configSnapshot"` // simulation-affecting remote config (ADR-0006)
+	News           []News            `json:"news,omitempty"`      // newest last, at most events.newsKept
+	BoardTick      int64             `json:"boardTick,omitempty"` // when the mission board next refreshes
+	Milestones     map[string]int64  `json:"milestones"`          // milestone ID → tick achieved
+	ConfigSnapshot map[string]string `json:"configSnapshot"`      // simulation-affecting remote config (ADR-0006)
 }
 
 // Airline controllers.
@@ -326,14 +327,23 @@ type Offer struct {
 	Status      string    `json:"status"`
 }
 
-// Mission is a player contract from the mission board.
+// Mission is a player contract from the mission board: offered until the
+// board refreshes (ExpiresTick), then, once accepted, active until its goal is
+// met or DeadlineTick passes. Finished missions leave the state (and go to the news).
 type Mission struct {
 	ID           ID                `json:"id"`
 	TemplateID   string            `json:"templateId"`
 	Params       map[string]string `json:"params"`
 	DeadlineTick int64             `json:"deadlineTick"`
-	Status       string            `json:"status"`
+	ExpiresTick  int64             `json:"expiresTick,omitempty"`
+	Status       string            `json:"status"` // offered | active
 }
+
+// Mission statuses.
+const (
+	MissionOffered = "offered"
+	MissionActive  = "active"
+)
 
 // PendingEvent is an event or investment waiting for the player's choice, or a
 // choice whose outcome is revealed later (RevealTick).

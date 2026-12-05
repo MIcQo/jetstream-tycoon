@@ -99,6 +99,19 @@ stateDiagram-v2
   Revealed --> [*]: outcome rolled, modifiers + actions, news item
 ```
 
+Missions (M7.4) follow a similar path on the player's board:
+
+```mermaid
+stateDiagram-v2
+  [*] --> Offered: board refresh, weighted template, params picked
+  Offered --> [*]: next refresh, not accepted
+  Offered --> Active: acceptMission (deadline starts)
+  Active --> Completed: goal met at day end: reward
+  Active --> Failed: deadline passed: penalty
+  Completed --> [*]: news item
+  Failed --> [*]: news item
+```
+
 ## 2b. Local autosave and load
 The Worker encodes saves; the UI thread writes them, because the Capacitor Filesystem plugin is only reachable from there. Each save is a new revision and only the newest 3 are kept. Loading tries the newest copy first and falls back to older ones.
 

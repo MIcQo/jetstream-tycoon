@@ -1,0 +1,11 @@
+id: fill_route
+weight: 3
+requires: ["airline.routes >= 1"]
+params:
+  - {name: route, pick: route}
+  - {name: loadPct, pick: formula, formula: "min(0.9, max(0.7, routeLoad(params.from, params.to) + 0.1)) * 100"}
+goal: "routeLoad(params.from, params.to) * 100 >= nums.loadPct"
+deadlineDays: 20
+reward:
+  - {action: cash, formula: "15000000"}   # $150k
+  - {action: reputation, formula: "1"}

@@ -110,3 +110,8 @@ events:
   dailyChance: 0.08          # per airline and day: about one event every 12 days
   maxPending: 3              # open decisions per airline
   newsKept: 50               # news feed length
+
+missions:
+  slots: 3                   # missions on the board
+  refreshDays: 5             # unaccepted offers are replaced this often
+  maxActive: 3               # accepted missions at once

@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"strconv"
+
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
@@ -8,10 +10,11 @@ import (
 
 // Env is what an expression can read. Money is in cents.
 type Env struct {
-	Day     int               `expr:"day"`   // game day
-	Month   int               `expr:"month"` // 1..12
-	Airline Airline           `expr:"airline"`
-	Params  map[string]string `expr:"params"` // the event's target or the mission's parameters
+	Day     int                `expr:"day"`   // game day
+	Month   int                `expr:"month"` // 1..12
+	Airline Airline            `expr:"airline"`
+	Params  map[string]string  `expr:"params"` // the event's target or the mission's parameters
+	Nums    map[string]float64 `expr:"nums"`   // the params that are numbers
 
 	HasRoute     func(a, b string) bool    `expr:"hasRoute"`     // the airline flies a–b (either way)
 	DistanceKm   func(a, b string) int     `expr:"distanceKm"`   // great-circle km, 0 for unknown airports
@@ -43,6 +46,12 @@ func NewEnv(s *state.State, c *content.Content, w *content.World, airline state.
 	_, e.Month, _ = econ.Date(s.Day())
 	if e.Params == nil {
 		e.Params = map[string]string{}
+	}
+	e.Nums = map[string]float64{}
+	for _, k := range state.SortedKeys(e.Params) {
+		if v, err := strconv.ParseFloat(e.Params[k], 64); err == nil {
+			e.Nums[k] = v
+		}
 	}
 	if a != nil {
 		e.Airline = facts(s, c, w, a)
