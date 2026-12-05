@@ -480,6 +480,15 @@ OK → WARNING (cash<0) → DISTRESS (missed payment) → LIQUIDATION (14 days n
 ```
 Restructuring: all debt becomes one loan (10 years, high rate); the lowest-value 50% of planes are sold; non-hub airports lose one level; reputation −30; credit score set to 250; home country and hubs are kept.
 
+Implementation (M8.2):
+- `sim/systems/status` runs at day start after Loans. It counts `negativeDays`; DISTRESS lasts `distressDays` after the last missed instalment (`missedTicks`), whatever the cash.
+- LIQUIDATION (`negativeDays ≥ liquidationDays`) sells planes lowest resale value first (`sim/finance.Liquidate`) until cash ≥ 0, then drops back to OK/WARNING/DISTRESS. If cash stays negative with no planes left:
+  - restructurings left, human: status `restructuring` with an offer for `restructureOfferDays`; `answerRestructuring{accept}` answers it, and an unanswered offer is accepted by default;
+  - restructurings left, AI: restructures at once;
+  - none left: BANKRUPT, final.
+- Commands from an airline in liquidation, restructuring or bankruptcy are rejected (`errors.cmd.airline_inactive`), except `answerRestructuring`.
+- Restructuring (`sim/finance.Restructure`) books a negative cash balance back to zero under `financing`; the new loan carries all debt at `restructureRate` over `restructureWeeks`. Each status change is news (`finance.news.status_changed{from,to}`, `restructure_offer`, `restructured`, `bankrupt`).
+
 ## 9. Local saves
 - `SaveStore` interface with one implementation per platform:
   - **Web**: IndexedDB.

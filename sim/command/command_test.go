@@ -90,7 +90,7 @@ func TestActiveAirlineRules(t *testing.T) {
 	if err := run(s, b, "A9", buy); !errors.Is(err, command.ErrNoAirline) {
 		t.Errorf("unknown airline: %v", err)
 	}
-	for _, st := range []string{state.StatusLiquidation, state.StatusBankrupt} {
+	for _, st := range []string{state.StatusLiquidation, state.StatusBankrupt, state.StatusRestructure} {
 		s.Airlines["A1"].Status = st
 		if err := run(s, b, "A1", buy); !errors.Is(err, command.ErrAirlineInactive) {
 			t.Errorf("%s airline: %v", st, err)

@@ -83,6 +83,10 @@ type Airline struct {
 	Status             string    `json:"status"` // ok | warning | distress | liquidation | bankrupt
 	RestructuringsLeft int       `json:"restructuringsLeft"`
 	Hubs               []string  `json:"hubs"` // IATA, sorted
+	// NegativeDays counts the consecutive day starts with negative cash.
+	NegativeDays int `json:"negativeDays,omitempty"`
+	// RestructureTick is when an open restructuring offer is taken by default.
+	RestructureTick int64 `json:"restructureTick,omitempty"`
 	// MissedTicks are the ticks of missed loan instalments in the last 365 days
 	// (credit score).
 	MissedTicks []int64 `json:"missedTicks,omitempty"`
@@ -139,6 +143,7 @@ const (
 	StatusWarning     = "warning"
 	StatusDistress    = "distress"
 	StatusLiquidation = "liquidation"
+	StatusRestructure = "restructuring" // a restructuring offer waits for the airline's answer
 	StatusBankrupt    = "bankrupt"
 )
 

@@ -68,7 +68,7 @@ func active(c *Ctx) (*state.Airline, error) {
 	if a == nil {
 		return nil, ErrNoAirline
 	}
-	if a.Status == state.StatusLiquidation || a.Status == state.StatusBankrupt {
+	if a.Status == state.StatusLiquidation || a.Status == state.StatusBankrupt || a.Status == state.StatusRestructure {
 		return nil, ErrAirlineInactive
 	}
 	return a, nil

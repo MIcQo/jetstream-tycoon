@@ -4,8 +4,8 @@ import (
 	"slices"
 
 	"github.com/MIcQo/jetstream-tycoon/sim/content"
-	"github.com/MIcQo/jetstream-tycoon/sim/detmath"
 	"github.com/MIcQo/jetstream-tycoon/sim/econ"
+	"github.com/MIcQo/jetstream-tycoon/sim/finance"
 	"github.com/MIcQo/jetstream-tycoon/sim/state"
 )
 
@@ -87,21 +87,7 @@ func (x SellPlane) Validate(c *Ctx) error {
 
 // Apply implements Command.
 func (x SellPlane) Apply(c *Ctx) {
-	p := c.State.Planes[x.Plane]
-	m, _ := c.Data.Content.Plane(p.ModelID)
-	detach(c.State, p)
-	resale := econ.PlaneResale(m, p)
-	c.Actor().Book(state.CatInvest, resale)
-	delete(c.State.Planes, x.Plane)
-	// The plane goes on the used market, oldest listing dropped when full.
-	um := &c.State.UsedMarket
-	um.Offers = append(um.Offers, state.PlaneOffer{
-		ID: "s" + x.Plane, ModelID: p.ModelID, Level: p.Level, AgeDays: p.AgeDays, Condition: p.Condition, DepFactor: p.DepFactor,
-		PriceCents: detmath.RoundCents(float64(float64(resale) * c.Data.Content.Balance.UsedMarket.Markup)),
-	})
-	if n := c.Data.Content.Balance.UsedMarket.MaxOffers; len(um.Offers) > n {
-		um.Offers = um.Offers[len(um.Offers)-n:]
-	}
+	finance.SellPlane(c.State, c.Data, c.State.Planes[x.Plane])
 }
 
 // ErrUnknownOffer: the used-market offer is gone (bought or refreshed).

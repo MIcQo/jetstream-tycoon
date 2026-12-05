@@ -52,7 +52,7 @@ func TestSystemsOrder(t *testing.T) {
 	for _, sys := range sim.Systems() {
 		names = append(names, sys.Name())
 	}
-	if want := []string{"effects", "season", "fuel", "competition", "demand", "flights", "aging", "usedmarket", "economy", "leases", "loans", "events", "missions"}; !slices.Equal(names, want) {
+	if want := []string{"effects", "season", "fuel", "competition", "demand", "flights", "aging", "usedmarket", "economy", "leases", "loans", "status", "events", "missions"}; !slices.Equal(names, want) {
 		t.Fatalf("systems = %v, want %v", names, want)
 	}
 }

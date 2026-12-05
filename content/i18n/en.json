@@ -141,5 +141,10 @@
   "errors.cmd.debt_limit": "The bank won't lend that much against your assets.",
   "errors.cmd.no_loan": "That loan doesn't exist.",
   "finance.news.loan_repaid": "Loan repaid in full.",
-  "finance.news.payment_missed": "A loan payment was missed: your credit score drops and the rate rises."
+  "finance.news.payment_missed": "A loan payment was missed: your credit score drops and the rate rises.",
+  "errors.cmd.no_restructure_offer": "There is no restructuring offer to answer.",
+  "finance.news.status_changed": "Financial status changed: {from} → {to}.",
+  "finance.news.restructure_offer": "Creditors offer a restructuring. Answer within a week, or it is accepted by default.",
+  "finance.news.restructured": "Restructured: all debt merged into one long loan and half the fleet sold.",
+  "finance.news.bankrupt": "The airline is bankrupt."
 }

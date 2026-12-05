@@ -161,6 +161,14 @@ type FinanceBalance struct {
 	MaxDebtShare float64 `json:"maxDebtShare"`
 	// MissedRatePenalty is added to a loan's annual rate for each missed instalment.
 	MissedRatePenalty float64 `json:"missedRatePenalty"`
+	// DistressDays: an airline is in distress while it missed an instalment this recently.
+	DistressDays int `json:"distressDays"`
+	// Restructuring terms (TECH_DESIGN §8).
+	RestructureRate        float64 `json:"restructureRate"`
+	RestructureWeeks       int     `json:"restructureWeeks"`
+	RestructureReputation  float64 `json:"restructureReputation"`
+	RestructureCreditScore int     `json:"restructureCreditScore"`
+	RestructureOfferDays   int     `json:"restructureOfferDays"` // then the offer is taken by default
 }
 
 // CreditTier: the spread above BaseRate for a credit score at or above MinScore.

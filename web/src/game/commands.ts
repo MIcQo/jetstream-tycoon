@@ -23,7 +23,8 @@ export type Command =
   | { type: "resolveEvent"; pending: string; choice: string }
   | { type: "acceptMission"; mission: string }
   | { type: "takeLoan"; amountCents: number; weeks: number }
-  | { type: "repayLoan"; loan: string; amountCents?: number };
+  | { type: "repayLoan"; loan: string; amountCents?: number }
+  | { type: "answerRestructuring"; accept: boolean };
 
 /** Read-only requests answered by sim.wasm (sim/bridge/query.go). */
 export type SimQuery =

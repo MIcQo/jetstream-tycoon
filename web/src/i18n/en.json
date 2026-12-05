@@ -234,5 +234,6 @@
   "errors.cmd.no_credit": "Your credit score is too low for a loan.",
   "errors.cmd.debt_limit": "The bank won't lend that much against your assets.",
   "errors.cmd.no_loan": "That loan doesn't exist.",
-  "ledger.financing": "Loans"
+  "ledger.financing": "Loans",
+  "errors.cmd.no_restructure_offer": "There is no restructuring offer to answer."
 }

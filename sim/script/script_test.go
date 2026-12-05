@@ -220,12 +220,33 @@ func TestFirstRouteProfit(t *testing.T) {
 }
 
 // An airline that spends its cash on assets it doesn't use loses money every
-// day, slides into overdraft once its home country turns idle, and pays interest.
+// day, slides into overdraft once its home country turns idle, pays interest,
+// and after liquidationDays in the red has its planes sold (M8.2).
 func TestOverextendedAirline(t *testing.T) {
-	p := scenario(t, "overextended").Engine.State.Player()
+	st := scenario(t, "overextended").Engine.State
+	p := st.Player()
 	h := p.History
-	if p.CashCents >= 0 {
-		t.Fatalf("cash %d after %d days", p.CashCents, len(h))
+	negative := false
+	for _, d := range h {
+		negative = negative || d.CashCents < 0
+	}
+	if !negative {
+		t.Fatal("cash never went negative")
+	}
+	var chain []string
+	for _, n := range st.News {
+		if n.Key == "finance.news.status_changed" {
+			chain = append(chain, n.Params["to"])
+		}
+	}
+	owned := 0 // the starter plane and the skylark bought on day 0
+	for _, id := range state.SortedKeys(st.Planes) {
+		if st.Planes[id].AirlineID == state.PlayerID {
+			owned++
+		}
+	}
+	if strings.Join(chain, ",") != "warning,liquidation,ok" || owned >= 2 {
+		t.Errorf("status chain %v, %d planes left", chain, owned)
 	}
 	interest := false
 	for i, d := range h[1:] {

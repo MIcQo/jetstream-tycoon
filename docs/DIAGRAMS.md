@@ -209,12 +209,15 @@ stateDiagram-v2
   OK --> WARNING: cash below 0
   WARNING --> OK: cash recovered
   WARNING --> DISTRESS: missed loan payment
-  DISTRESS --> OK: debts current
+  DISTRESS --> OK: no miss for distressDays, cash ≥ 0
+  WARNING --> LIQUIDATION: 14 days negative
   DISTRESS --> LIQUIDATION: 14 days negative
-  LIQUIDATION --> OK: cash recovered after sales
-  LIQUIDATION --> RESTRUCTURING: nothing left, restructuring available
+  LIQUIDATION --> OK: plane sales cover the overdraft
+  LIQUIDATION --> DISTRESS: sales cover it, recent miss
+  LIQUIDATION --> RESTRUCTURING: no planes left, human, restructuring available
+  LIQUIDATION --> OK: no planes left, AI restructures at once
   LIQUIDATION --> BANKRUPT: nothing left, no restructuring left
-  RESTRUCTURING --> OK: accept
+  RESTRUCTURING --> OK: accept (or no answer in 7 days)
   RESTRUCTURING --> BANKRUPT: decline
   BANKRUPT --> [*]
 ```

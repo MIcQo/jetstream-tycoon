@@ -15,6 +15,7 @@ import (
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/missions"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/modifiers"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/season"
+	"github.com/MIcQo/jetstream-tycoon/sim/systems/status"
 	"github.com/MIcQo/jetstream-tycoon/sim/systems/usedmarket"
 )
 
@@ -33,6 +34,7 @@ func Systems() []engine.System {
 		economy.System{},     // day start: close yesterday, reputation drift, today's upkeep
 		leases.System{},      // after the day's income: renew or end landing rights
 		loans.System{},       // weekly instalments, then credit scores
+		status.System{},      // OK → warning → distress → liquidation → restructuring → bankrupt
 		events.System{},      // day start: settle due events, maybe fire new ones
 		missions.System{},    // board refresh at day start; goals checked at day end
 	}

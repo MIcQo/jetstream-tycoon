@@ -82,6 +82,12 @@ finance:
   minLoanCents: 10000000           # $100k
   maxDebtShare: 0.6                # total debt ≤ 60% of gross assets
   missedRatePenalty: 0.02          # +2%/year on a loan per missed instalment
+  distressDays: 28                 # in distress while an instalment was missed this recently
+  restructureRate: 0.15            # all debt becomes one loan at 15%/year
+  restructureWeeks: 520            # over 10 years
+  restructureReputation: 30        # reputation −30
+  restructureCreditScore: 250
+  restructureOfferDays: 7          # an unanswered offer is accepted
 competition:
   priceAdjust: 0.1
   undercutShare: 0.6

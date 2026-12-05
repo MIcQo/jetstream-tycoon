@@ -241,6 +241,12 @@ func (v *checker) balance(b Balance) {
 	v.integer("balance.finance.minLoanCents", fi.MinLoanCents, 1, 1_000_000_000_00)
 	v.num("balance.finance.maxDebtShare", fi.MaxDebtShare, 0.05, 1)
 	v.num("balance.finance.missedRatePenalty", fi.MissedRatePenalty, 0, 0.5)
+	v.integer("balance.finance.distressDays", int64(fi.DistressDays), 1, 365)
+	v.num("balance.finance.restructureRate", fi.RestructureRate, fi.BaseRate, 1)
+	v.integer("balance.finance.restructureWeeks", int64(fi.RestructureWeeks), 4, 52*30)
+	v.num("balance.finance.restructureReputation", fi.RestructureReputation, 0, 100)
+	v.integer("balance.finance.restructureCreditScore", int64(fi.RestructureCreditScore), 0, 1000)
+	v.integer("balance.finance.restructureOfferDays", int64(fi.RestructureOfferDays), 1, 90)
 	v.creditTiers(fi.CreditTiers)
 
 	co := b.Competition
